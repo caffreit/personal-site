@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        // Installable web-app demo (encrypted, password-gated) lives as static files in public/
+        source: "/labs/cgm-insights",
+        destination: "/labs/cgm-insights/index.html",
+        permanent: false,
+      },
+      {
         source: "/greek-theogeny/underground-lines",
         destination: "/transit-theogony",
         permanent: false,
