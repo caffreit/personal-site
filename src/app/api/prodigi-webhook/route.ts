@@ -1,8 +1,9 @@
+import { processPosterEmails } from "@/lib/posterEmailQueue";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { syncProviderOrder } from "@/lib/posterReconciliation";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 const hash = (s: string) => createHash("sha256").update(s).digest();
 export async function POST(request: Request) {
   console.info("prodigi_webhook_received");
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
     // Event body is never used as authoritative order state.
     const outcome = await syncProviderOrder(id);
     console.info("prodigi_webhook_processed", { outcome, orderId: id });
+    if (outcome === "updated") { try { await processPosterEmails(); } catch { console.error("poster_email_worker_failed"); } }
     return new Response(null,{status:204,headers});
   } catch { console.error("prodigi_webhook_processing_failed"); return new Response("Retry later",{status:503,headers}); }
 }
