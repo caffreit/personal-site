@@ -1,5 +1,19 @@
 import { neon } from "@neondatabase/serverless";
 import { readProdigiOrder, orderKey } from "./prodigiOrders";
+import { readV5Order } from "./prodigiV5";
+
+// v4 identity remains authoritative for legacy orders. v5 returns its key in metadata.
+// Both APIs share the same order ID namespace; never accept an identity mismatch.
+async function readVerifiedOrder(id: string, sessionId: string, readOrder = readProdigiOrder) {
+  const matches = (snapshot: {merchantReference: unknown; idempotencyKey: unknown}) =>
+    snapshot.merchantReference === sessionId && snapshot.idempotencyKey === orderKey(sessionId);
+  try { const snapshot = await readOrder(id); if (matches(snapshot)) return snapshot; } catch { /* try v5 below */ }
+  if (process.env.PRODIGI_ENABLE_V5_SANDBOX === "true") {
+    const snapshot = await readV5Order(id);
+    if (matches(snapshot)) return snapshot;
+  }
+  throw new Error("Order identity mismatch or unavailable");
+}
 
 function database() {
   if (process.env.VERCEL_ENV !== "preview" || !process.env.DATABASE_URL) throw new Error("Sandbox only");
@@ -15,8 +29,7 @@ export async function syncSubmittedOrders(readOrder = readProdigiOrder) {
   let updated = 0, errors = 0;
   for (const row of rows) {
     try {
-      const snapshot = await readOrder(row.prodigi_order_id);
-      if (snapshot.merchantReference !== row.stripe_session_id || snapshot.idempotencyKey !== orderKey(row.stripe_session_id)) throw new Error("Order identity mismatch");
+      const snapshot = await readVerifiedOrder(row.prodigi_order_id,row.stripe_session_id,readOrder);
       const changed = await sql`UPDATE poster_orders SET status = ${snapshot.status}, tracking_url = COALESCE(${snapshot.trackingUrl}, tracking_url), updated_at = now()
         WHERE stripe_session_id = ${row.stripe_session_id} AND prodigi_order_id = ${row.prodigi_order_id}
         AND status = ${row.status} AND updated_at = ${row.updated_at} RETURNING stripe_session_id`;
@@ -48,8 +61,7 @@ export async function syncProviderOrder(id: string) {
   if (rows.length === 0) return "ignored";
   if (rows.length !== 1) throw new Error("Ambiguous order");
   const row = rows[0];
-  const snapshot = await readProdigiOrder(id);
-  if (snapshot.merchantReference !== row.stripe_session_id || snapshot.idempotencyKey !== orderKey(row.stripe_session_id)) throw new Error("Order identity mismatch");
+  const snapshot = await readVerifiedOrder(id,row.stripe_session_id);
   const changed = await sql`UPDATE poster_orders SET status = ${snapshot.status}, tracking_url = COALESCE(${snapshot.trackingUrl}, tracking_url), updated_at = now()
     WHERE stripe_session_id = ${row.stripe_session_id} AND prodigi_order_id = ${id} AND status = ${row.status} AND updated_at = ${row.updated_at} RETURNING stripe_session_id`;
   if (!changed.length) throw new Error("Concurrent update; retry");

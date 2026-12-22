@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'src/lib/prodigiOrders.ts'
+      - 'src/lib/prodigiV5.ts'
+      - 'scripts/test-prodigi-v5.ts'
+      - 'scripts/probe-prodigi-v5.ts'
+      - 'src/app/api/internal/poster-submit-v5/route.ts'
       - 'src/lib/poster*.ts'
       - 'scripts/test-prodigi-orders.ts'
       - 'scripts/test-poster-emails.ts'
@@ -26,6 +30,7 @@ jobs:
       # Temporary until the Neon dependency is added to the committed lockfile.
       - run: npm install --ignore-scripts
       - run: npm run test:prodigi
+      - run: npm run test:prodigi:v5
       - run: npx --no-install tsx scripts/test-poster-emails.ts
 
   postgres-claims:
@@ -85,6 +90,7 @@ jobs:
         continue-on-error: true
       - run: npm ci --ignore-scripts
       - run: npm run test:prodigi
+      - run: npm run test:prodigi:v5
       - run: npx --no-install tsc --noEmit
       - run: npm audit --json > npm-audit-patched.json
         continue-on-error: true
