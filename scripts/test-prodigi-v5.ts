@@ -73,6 +73,13 @@ async function main() {
     assert.equal(init?.method,"PUT");assert.equal(init?.body,file);
     return Response.json({data:{id:"asset-greek"}},{status:201});
   }),"asset-greek");
+  assert.equal(await uploadManagedArtwork(file,"art.png",async(url,init)=>{
+    if(init?.method==="POST")return Response.json({uploadUrl:"https://api.sandbox.prodigi.com/v5/assets/uploads/token"},{status:201});
+    assert.equal(url,"https://api.sandbox.prodigi.com/v5/assets/uploads/token");
+    assert.equal(new Headers(init?.headers).get("X-API-Key"),"sandbox_test_mock");
+    assert.equal(init?.redirect,"error");
+    return Response.json({data:{id:"asset-greek"}},{status:201});
+  }),"asset-greek");
   await assert.rejects(uploadManagedArtwork(file,"art.png",async()=>Response.json({uploadUrl:"https://evil.example/v5/assets/uploads/token"})));
   process.env.PRODIGI_V5_PROVISION_COMMIT="commit-test";
   process.env.VERCEL_GIT_COMMIT_SHA="commit-test";

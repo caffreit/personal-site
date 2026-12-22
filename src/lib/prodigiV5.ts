@@ -84,10 +84,16 @@ export async function uploadManagedArtwork(file: Blob, filename: string, request
   const result = await intent.json();
   const url = new URL(result.uploadUrl);
   // Never send the API credential to an unexpected host, protocol or redirect.
-  if (url.origin !== new URL(BASE).origin || url.username || url.password ||
-      !/^\/v5\/assets\/uploads\/[^/]+$/.test(url.pathname)) throw new Error("Unexpected upload destination");
-  const asset = await data(await call(url.pathname.slice(3) + url.search, request,
-    {method:"PUT", headers:{"Content-Type":"application/octet-stream"},body:file}));
+  const allowedOrigins = ["https://api.prodigi.com","https://api.sandbox.prodigi.com"];
+  if (!allowedOrigins.includes(url.origin) || url.username || url.password ||
+      !/^\/v5\/assets\/uploads\/[^/]+$/.test(url.pathname)) {
+    // Only expose origin and route shape on a trusted Prodigi hostname; never the token.
+    const host = allowedOrigins.includes(url.origin) ? url.origin : "unrecognized-host";
+    const route = /^\/v5\/assets\/uploads\//.test(url.pathname) ? "upload-route" : "unexpected-route";
+    throw new Error("Unexpected upload destination: " + host + " " + route);
+  }
+  const asset = await data(await request(url.href,{method:"PUT",headers:{"X-API-Key":sandboxV5Key(),"Content-Type":"application/octet-stream"},
+    body:file,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(120000)}));
   if (!validId(asset.id)) throw new Error("Invalid asset response");
   return asset.id as string;
 }
