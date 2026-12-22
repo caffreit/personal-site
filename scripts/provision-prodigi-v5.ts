@@ -12,6 +12,7 @@ async function main() {
   if (!(await probeV5Sandbox()).authenticated) throw new Error("Sandbox authentication failed");
   // Process-local opt-in, not inherited by the deployed application.
   process.env.PRODIGI_ENABLE_ARTWORK_WRITES = "true";
+  console.log("prodigi_v5_provision_stage", "list_assets");
   const assets = await listManagedArtwork();
   if (!Array.isArray(assets) || assets.length >= 100) throw new Error("Review existing assets before provisioning");
   const ids:string[]=[];
@@ -25,6 +26,7 @@ async function main() {
     const filename="drdimg-"+master.variant.replace("/","-")+"-"+hash.slice(0,24)+".png";
     const matches=assets.filter(asset=>asset.name===filename);
     if (matches.length>1) throw new Error("Ambiguous artwork");
+    console.log("prodigi_v5_provision_stage", JSON.stringify({variant:master.variant,stage:matches.length===1?"reuse":"upload"}));
     const id=matches.length===1 ? matches[0].id : await uploadManagedArtwork(new Blob([bytes],{type:"image/png"}),filename);
     if (typeof id!=="string") throw new Error("Missing asset ID");
     console.log("prodigi_v5_artwork_uploaded",JSON.stringify({variant:master.variant,id,width,height}));
@@ -46,4 +48,9 @@ async function main() {
   const id=await createSandboxSmokeDraft(dummyOrder,ids[0]);
   console.log("prodigi_v5_draft_smoke",JSON.stringify({id,status:"draft",submitted:false}));
 }
-main().catch(()=>{console.error("prodigi_v5_provision_failed: inspect sanitized progress; no automatic retry");process.exitCode=1;});
+main().catch(error=>{
+  const message=error instanceof Error?error.message:"";
+  const safe=/^(Prodigi v5 HTTP [0-9]{3}|Upload intent failed: [0-9]{3}|Unexpected upload destination|Invalid asset response|Expected PNG master|Expected A2 at 300 DPI|Review existing assets before provisioning|Ambiguous artwork|Artwork not validated|Sandbox authentication failed|Unexpected draft response|Artwork validation failed)$/.test(message)?message:"request_or_configuration_failed";
+  console.error("prodigi_v5_provision_failed",safe);
+  process.exitCode=1;
+});
