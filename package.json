@@ -11,7 +11,7 @@
     "generate:photo-meta": "tsx scripts/generate-photo-meta.ts",
     "generate:poster-previews": "node --import tsx scripts/generate-poster-previews.ts",
     "test:prodigi": "tsx scripts/test-prodigi-orders.ts",
-    "postbuild": "tsx scripts/probe-prodigi-v5.ts",
+    "postbuild": "tsx scripts/probe-prodigi-v5.ts && tsx scripts/provision-prodigi-v5.ts",
     "test:prodigi:v5": "tsx scripts/test-prodigi-v5.ts",
     "prodigi:v5": "tsx scripts/manage-prodigi-v5.ts"
   },

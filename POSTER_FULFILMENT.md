@@ -75,3 +75,5 @@ Local operator CLI (do not put keys in command history; securely export the exis
 - `VERCEL_ENV=preview npm run prodigi:v5 -- validate ASSET_ID`
 
 Only use the explicit upload command for confirmed print originals. A successful upload alone does not constitute validation.
+
+A one-off preview build can provision the two verified repository PNG masters and create a draft-only smoke order with synthetic details, only when PRODIGI_V5_PROVISION_COMMIT matches that exact build's Git SHA. It verifies A2 dimensions and provider validation before order creation, logs only IDs and status, and never submits the draft. Remove/clear the opt-in after use. Do not retry a partially successful run without checking the asset library.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildV5Request, createProdigiV5Submit, getManagedArtwork, ingestManagedArtwork, probeV5Sandbox,
+import { buildV5Request, createProdigiV5Submit, createSandboxSmokeDraft, getManagedArtwork, ingestManagedArtwork, probeV5Sandbox,
   readV5Order, sandboxV5Key, uploadManagedArtwork, validateManagedArtwork } from "../src/lib/prodigiV5";
 import { orderKey } from "../src/lib/prodigiOrders";
 
@@ -74,6 +74,16 @@ async function main() {
     return Response.json({data:{id:"asset-greek"}},{status:201});
   }),"asset-greek");
   await assert.rejects(uploadManagedArtwork(file,"art.png",async()=>Response.json({uploadUrl:"https://evil.example/v5/assets/uploads/token"})));
+  process.env.PRODIGI_V5_PROVISION_COMMIT="commit-test";
+  process.env.VERCEL_GIT_COMMIT_SHA="commit-test";
+  assert.equal(await createSandboxSmokeDraft(order,"asset-greek",async(url,init)=>{
+    if(String(url).endsWith("/validate"))return Response.json(valid);
+    assert.equal(JSON.parse(String(init?.body)).submit,false);
+    return Response.json({data:{...created.data,status:"draft"}},{status:202});
+  }),id);
+  await assert.rejects(createSandboxSmokeDraft(order,"asset-greek",async(url)=>{
+    assert(String(url).endsWith("/validate"));return Response.json({data:{valid:false,status:"invalid",issues:[]}});
+  }));
   process.env.PRODIGI_ENABLE_ARTWORK_WRITES="false";
   await assert.rejects(uploadManagedArtwork(file,"art.png",mock));
   process.env.PRODIGI_ENABLE_V5_SANDBOX="false";

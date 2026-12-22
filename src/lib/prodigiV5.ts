@@ -40,6 +40,20 @@ export async function probeV5Sandbox(request: typeof fetch = fetch) {
 export async function listManagedArtwork(request: typeof fetch = fetch) {
   return data(await call("/assets?limit=100", request));
 }
+
+// A draft-only smoke test exercises the same payload and idempotency contract
+// without submission or personal customer details. Explicit build opt-in only.
+export async function createSandboxSmokeDraft(order: Order, assetId: string, request: typeof fetch = fetch) {
+  if (!process.env.PRODIGI_V5_PROVISION_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA !== process.env.PRODIGI_V5_PROVISION_COMMIT)
+    throw new Error("Smoke draft disabled");
+  if (!await validateManagedArtwork(assetId, request)) throw new Error("Artwork validation failed");
+  const body = {...buildV5Request(order,assetId),submit:false};
+  const init = json(body);
+  const draft = await data(await call("/orders",request,{...init,headers:{...init.headers as Record<string,string>,"Idempotency-Key":orderKey(order.stripe_session_id)}}));
+  if (typeof draft.id !== "string" || !/^\d+$/.test(draft.id) || draft.status !== "draft" ||
+      draft.merchantReference !== body.merchantReference) throw new Error("Unexpected draft response");
+  return draft.id as string;
+}
 export async function getManagedArtwork(assetId: string, request: typeof fetch = fetch) {
   if (!validId(assetId)) throw new Error("Invalid asset ID");
   const asset = await data(await call("/assets/" + encodeURIComponent(assetId), request));
