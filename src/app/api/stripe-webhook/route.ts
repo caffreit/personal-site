@@ -5,6 +5,7 @@ import { recordPaidPosterOrder, type PaidPosterSession } from "@/lib/posterOrder
 
 import { fulfilPaidPoster } from "@/lib/posterFulfilment";
 import { createProdigiV5Submit } from "@/lib/prodigiV5";
+import { isAuthorizedSandboxPosterTest } from "@/lib/posterSandboxTest";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -55,10 +56,11 @@ export async function POST(request: Request) {
         const created = await recordPaidPosterOrder(session);
         console.info(created ? "Poster order recorded" : "Duplicate poster order ignored", session.id);
         // Explicit preview-only opt-in. Production and v4 paths remain unchanged.
-        if (session.id && process.env.VERCEL_ENV === "preview" && process.env.PRODIGI_ENABLE_V5_SANDBOX === "true" && process.env.PRODIGI_ENABLE_FULFILMENT === "true") {
-          await fulfilPaidPoster(session.id,createProdigiV5Submit());
+        if (session.id && isAuthorizedSandboxPosterTest(session)) {
+          const outcome=await fulfilPaidPoster(session.id,createProdigiV5Submit());
+          console.info("prodigi_v5_checkout_fulfilment",{outcome});
         }
-    try { await processPosterEmails(); } catch { console.error("poster_email_worker_failed"); }
+        if(session.id)try { await processPosterEmails(session.id,"confirmation"); } catch { console.error("poster_email_worker_failed"); }
       } catch {
         console.error("Poster order persistence failed", session.id);
         return new Response("Order persistence failed", { status: 503 });

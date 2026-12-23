@@ -1,3 +1,4 @@
+import { isAuthorizedSandboxPosterTest } from "../src/lib/posterSandboxTest";
 import { prodigiCallbackOrderId, prodigiCallbackOrderIds, parseProdigiCallback } from "../src/lib/prodigiCallback";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
@@ -6,6 +7,18 @@ import { buildV5Request, createProdigiV5Submit, createSandboxSmokeDraft, getMana
 import { orderKey } from "../src/lib/prodigiOrders";
 
 async function main() {
+  const testEnv={VERCEL_ENV:"preview",PRODIGI_ENABLE_V5_SANDBOX:"true",PRODIGI_ENABLE_FULFILMENT:"true",
+    PRODIGI_API_KEY:"test_mock",STRIPE_SECRET_KEY:"sk_test_mock",POSTER_EMAIL_TEST_RECIPIENT:"test@example.com",
+    PRODIGI_SANDBOX_TEST_POSTER:"transit-theogony",PRODIGI_SANDBOX_TEST_VARIANT:"ring",PRODIGI_SANDBOX_TEST_START_AT:"2026-01-01T00:00:00Z"};
+  const checkout={id:"cs_test_mock",payment_status:"paid",created:Date.parse("2026-01-01T00:01:00Z")/1000,
+    customer_details:{email:"test@example.com"},metadata:{poster_id:"transit-theogony",variant_id:"ring"}};
+  assert.equal(isAuthorizedSandboxPosterTest(checkout,testEnv),true);
+  assert.equal(isAuthorizedSandboxPosterTest({...checkout,created:1},testEnv),false);
+  assert.equal(isAuthorizedSandboxPosterTest({...checkout,customer_details:{email:"other@example.com"}},testEnv),false);
+  assert.equal(isAuthorizedSandboxPosterTest({...checkout,metadata:{poster_id:"greek-theogony",variant_id:"translucent"}},testEnv),false);
+  assert.equal(isAuthorizedSandboxPosterTest(checkout,{...testEnv,VERCEL_ENV:"production"}),false);
+  assert.equal(isAuthorizedSandboxPosterTest(checkout,{...testEnv,PRODIGI_SANDBOX_TEST_START_AT:undefined}),false);
+  assert.equal(isAuthorizedSandboxPosterTest(checkout,{...testEnv,STRIPE_SECRET_KEY:"sk_live_mock"}),false);
   const event={specversion:"1.0",type:"com.prodigi.order.status.stage.changed#InProgress",data:{order:{id:"ord_123456"}}};
   assert.equal(prodigiCallbackOrderId(event),"ord_123456");
   assert.equal(prodigiCallbackOrderId({...event,subject:"ord_123456"}),"ord_123456");

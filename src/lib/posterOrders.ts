@@ -2,6 +2,7 @@ import { neon } from "@neondatabase/serverless";
 
 export type PaidPosterSession = {
   id?: string;
+  created?: number;
   payment_status?: string;
   mode?: string;
   currency?: string;
