@@ -296,8 +296,9 @@ export async function readV5Order(id: string, request: typeof fetch = fetch) {
   let trackingUrl: string | null = null;
   if (status === "shipped" || status === "completed") {
     for (const shipment of Array.isArray(order.shipments) ? order.shipments : []) {
-      if (typeof shipment?.trackingUrl !== "string") continue;
-      try {const url = new URL(shipment.trackingUrl); if (url.protocol === "https:" && !url.username && !url.password) {trackingUrl=url.href;break;}} catch { /* malformed URL */ }
+      const tracking = shipment?.trackingUrl ?? shipment?.tracking?.url;
+      if (typeof tracking !== "string") continue;
+      try {const url = new URL(tracking); if (url.protocol === "https:" && !url.username && !url.password) {trackingUrl=url.href;break;}} catch { /* malformed URL */ }
     }
   }
   return {status, trackingUrl, merchantReference:order.merchantReference, idempotencyKey:order.metadata?.posterOrderKey};

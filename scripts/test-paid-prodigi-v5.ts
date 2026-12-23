@@ -102,7 +102,7 @@ async function main(){
           const shipment=order?.shipments?.[0];
           const keys=(v:unknown)=>v&&typeof v==="object"?Object.keys(v).filter(k=>/^[a-zA-Z_]{1,40}$/.test(k)):[];
           report("provider_poll_shape",{status:typeof order?.status==="string"&&/^[a-z_]{1,40}$/.test(order.status)?order.status:null,
-            shipments:Array.isArray(order?.shipments)?order.shipments.length:null,shipmentKeys:keys(shipment),trackingKeys:keys(shipment?.tracking)});
+            shipments:Array.isArray(order?.shipments)?order.shipments.length:null,shipmentKeys:keys(shipment),trackingKeys:keys(shipment?.tracking),shipmentStatus:typeof shipment?.status==="string"&&/^[a-zA-Z_]{1,40}$/.test(shipment.status)?shipment.status:null});
         }
         return response;
       };
@@ -111,7 +111,7 @@ async function main(){
       report("provider_verified",{id,status:snapshot.status,tracking:Boolean(snapshot.trackingUrl)});
       const outcome=await syncProviderOrder(id);
       report("reconcile",{id,status:snapshot.status,tracking:Boolean(snapshot.trackingUrl),outcome});
-      if(["shipped","completed"].includes(snapshot.status)&&snapshot.trackingUrl){
+      if(["shipped","completed"].includes(snapshot.status)){
         const result=await processPosterEmails(sessionId,"shipment");
         const [mail]=await sql`SELECT status,provider_email_id FROM poster_emails WHERE stripe_session_id=${sessionId} AND kind='shipment'`;
         report("shipment_email",{...result,status:mail?.status??"not_queued",providerAccepted:Boolean(mail?.provider_email_id)});

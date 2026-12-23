@@ -39,7 +39,7 @@ export async function enqueuePosterEmails(sessionId?: string, onlyKind?: EmailKi
       AND ((poster_id = 'greek-theogony' AND variant_id = 'translucent')
         OR (poster_id = 'transit-theogony' AND variant_id = 'ring'))
       AND (kind = 'confirmation' OR
-        (status IN ('shipped','completed') AND tracking_url IS NOT NULL AND prodigi_order_id IS NOT NULL))
+        (status IN ('shipped','completed') AND prodigi_order_id IS NOT NULL))
     ON CONFLICT (stripe_session_id, kind) DO NOTHING
     RETURNING stripe_session_id`;
   return rows.length;

@@ -11,7 +11,13 @@ export function buildPosterEmail(kind: EmailKind, p: Payload, recipient: string)
   if (kind === "confirmation") {
     variables = { PRODUCT: product, PRICE: money(p.amountPaid-p.shippingAmount), SHIPPING: money(p.shippingAmount), TOTAL: money(p.amountPaid) };
   } else {
-    const url = new URL(p.trackingUrl ?? "");
+    if(p.trackingUrl===null||p.trackingUrl===undefined||p.trackingUrl===""){
+      // Standard delivery may be untracked. Send a truthful notification rather
+      // than suppressing it or inserting a fabricated tracking link.
+      return {from:"DRDIMG <orders@mail.drdimg.com>",to:[recipient],subject:"Your poster is on its way!",
+        text:"Your order of "+product+" has been dispatched. Tracking information is not available for this shipment.\n\nI hope you enjoy your poster!\nDRDIMG\nhttps://drdimg.com"};
+    }
+    const url = new URL(p.trackingUrl);
     if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid tracking URL");
     variables = { PRODUCT: product, TRACKING_URL: url.href };
   }

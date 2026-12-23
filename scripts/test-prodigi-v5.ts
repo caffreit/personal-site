@@ -71,6 +71,7 @@ async function main() {
   });
   assert.deepEqual(snapshot,{status:"shipped",trackingUrl:"https://example.com/track",merchantReference:order.stripe_session_id,idempotencyKey:key});
   await assert.rejects(readV5Order("ord_"+id,async()=>Response.json({data:{...created.data,status:"unrecognized"}})));
+  assert.equal((await readV5Order("ord_"+id,async()=>Response.json({data:{...created.data,status:"shipped",shipments:[{tracking:{url:"https://example.com/nested"}}]}}))).trackingUrl,"https://example.com/nested");
   assert.deepEqual(await probeV5Sandbox(async()=>Response.json({data:[]})),{authenticated:true,httpStatus:200});
   assert.deepEqual(await probeV5Sandbox(async()=>new Response(null,{status:401})),{authenticated:false,httpStatus:401});
   assert.equal((await getManagedArtwork("asset-greek",async()=>Response.json({data:{id:"asset-greek"}}))).id,"asset-greek");
