@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { recordPaidPosterOrder, type PaidPosterSession } from "@/lib/posterOrders";
 
 import { fulfilPaidPoster } from "@/lib/posterFulfilment";
+import { createProdigiV5Submit } from "@/lib/prodigiV5";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -53,8 +54,10 @@ export async function POST(request: Request) {
       try {
         const created = await recordPaidPosterOrder(session);
         console.info(created ? "Poster order recorded" : "Duplicate poster order ignored", session.id);
-        // Provider adapter deliberately absent until the artwork contract is verified.
-        if (session.id) await fulfilPaidPoster(session.id);
+        // Explicit preview-only opt-in. Production and v4 paths remain unchanged.
+        if (session.id && process.env.VERCEL_ENV === "preview" && process.env.PRODIGI_ENABLE_V5_SANDBOX === "true" && process.env.PRODIGI_ENABLE_FULFILMENT === "true") {
+          await fulfilPaidPoster(session.id,createProdigiV5Submit());
+        }
     try { await processPosterEmails(); } catch { console.error("poster_email_worker_failed"); }
       } catch {
         console.error("Poster order persistence failed", session.id);

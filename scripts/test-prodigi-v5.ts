@@ -1,3 +1,4 @@
+import { prodigiCallbackOrderId } from "../src/lib/prodigiCallback";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { buildV5Request, createProdigiV5Submit, createSandboxSmokeDraft, getManagedArtwork, ingestManagedArtwork, probeV5Sandbox,
@@ -5,6 +6,14 @@ import { buildV5Request, createProdigiV5Submit, createSandboxSmokeDraft, getMana
 import { orderKey } from "../src/lib/prodigiOrders";
 
 async function main() {
+  const event={specversion:"1.0",type:"com.prodigi.order.status.stage.changed#InProgress",data:{order:{id:"ord_123456"}}};
+  assert.equal(prodigiCallbackOrderId(event),"ord_123456");
+  assert.equal(prodigiCallbackOrderId({...event,subject:"ord_123456"}),"ord_123456");
+  assert.equal(prodigiCallbackOrderId({...event,subject:"ord_123457"}),null);
+  assert.equal(prodigiCallbackOrderId({...event,data:{id:"ord_123456"}}),"ord_123456");
+  assert.equal(prodigiCallbackOrderId({...event,data:{order:{id:"ord_123456"},id:"ord_999"}}),null);
+  assert.equal(prodigiCallbackOrderId({...event,data:{order:{id:123456}}}),null);
+  assert.equal(prodigiCallbackOrderId({...event,type:"other"}),null);
   Object.assign(process.env,{VERCEL_ENV:"preview",PRODIGI_API_KEY:"test_mock",
     PRODIGI_ENABLE_FULFILMENT:"true",PRODIGI_ENABLE_V5_SANDBOX:"true",PRODIGI_ENABLE_ARTWORK_WRITES:"true",
     PRODIGI_V5_ASSET_GREEK_THEOGONY:"asset-greek",PRODIGI_V5_ASSET_TRANSIT_THEOGONY:"asset-transit"});

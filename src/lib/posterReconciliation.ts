@@ -55,14 +55,14 @@ export async function attachVerifiedProviderOrder(sessionId: string, providerId:
 
 export async function syncProviderOrder(id: string) {
   const sql = database();
-  const rows = await sql`SELECT stripe_session_id, status, updated_at FROM poster_orders
+  const rows = await sql`SELECT stripe_session_id, status, updated_at::text AS updated_at FROM poster_orders
     WHERE prodigi_order_id = ${id} AND stripe_session_id LIKE 'cs_test_%' LIMIT 2`;
   if (rows.length === 0) return "ignored";
   if (rows.length !== 1) throw new Error("Ambiguous order");
   const row = rows[0];
   const snapshot = await readVerifiedOrder(id,row.stripe_session_id);
   const changed = await sql`UPDATE poster_orders SET status = ${snapshot.status}, tracking_url = COALESCE(${snapshot.trackingUrl}, tracking_url), updated_at = now()
-    WHERE stripe_session_id = ${row.stripe_session_id} AND prodigi_order_id = ${id} AND status = ${row.status} AND updated_at = ${row.updated_at} RETURNING stripe_session_id`;
+    WHERE stripe_session_id = ${row.stripe_session_id} AND prodigi_order_id = ${id} AND status = ${row.status} AND updated_at = ${row.updated_at}::timestamptz RETURNING stripe_session_id`;
   if (!changed.length) throw new Error("Concurrent update; retry");
   return "updated";
 }
