@@ -17,7 +17,7 @@ Do not merge to release or activate payment/fulfilment flags until these gates a
 
 - [ ] Commit and verify reproducible dependency lockfile; resolve high/critical runtime audit findings. Review dev-only risks separately.
 - [ ] Confirm intended countries, tax treatment, and whether displayed poster price includes applicable taxes. Current checkout disables Stripe automatic tax; this is not a production tax decision.
-- [ ] Create separate production database and explicit migrations; verify unique constraints, durable email claims and reconciliation. Never reuse the sandbox database or test keys.
+- [ ] Create separate production database; review and apply the explicit migration in `db/migrations/001_poster_orders.sql` only to a new production database. CI exercises unique constraints and concurrent order/email claims; reconciliation still needs production integration. Never reuse the sandbox database or test keys.
 - [ ] Implement production checkout, shipping quotes, paid-session persistence, fulfilment / reconciliation and webhook mode checks with fail-closed controls. Today these deliberately accept sandbox only. A flag alone cannot launch the shop.
 - [ ] Verify live Stripe prices for the two launch editions, currency and amounts, and validate managed artwork by exact byte hash and SKU compatibility using live account read-only calls. Do not upload duplicates simply because the environment changes.
 - [ ] Configure production-only secrets for Stripe, Prodigi, database and Resend; do not copy sandbox secrets. Establish customer email defaults, tracking and failure alerts; verify correct origin and webhook authentication.

@@ -5,6 +5,7 @@ on:
       - 'src/app/api/create-checkout-session/route.ts'
       - 'src/lib/stripePosterCheckout.ts'
       - 'scripts/generate-poster-previews.ts'
+      - 'db/migrations/**'
       - 'src/lib/prodigiOrders.ts'
       - 'src/lib/prodigiV5.ts'
       - 'scripts/test-prodigi-v5.ts'
