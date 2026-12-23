@@ -74,7 +74,10 @@ jobs:
       - name: Report runtime-only dependency audit
         run: npm audit --omit=dev --json > npm-audit-runtime.json
         continue-on-error: true
+      - name: Block high or critical audit findings
+        run: npm audit --audit-level=high
       - name: Upload committed lockfile and audit
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dependency-review
@@ -84,7 +87,7 @@ jobs:
             npm-audit-runtime.json
           retention-days: 3
 
-  security-patch-review:
+  poster-preview-compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -92,23 +95,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # Review upgrades in an isolated CI worktree; never push generated files automatically.
-      - run: npm install --save-dev --package-lock-only --ignore-scripts sharp@^0.35.6 eslint-config-next@^16.5.3
-      - run: npm audit fix --package-lock-only --ignore-scripts
-        continue-on-error: true
+          cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run test:prodigi
-      - run: npm run test:prodigi:v5
-      - run: npx --no-install tsc --noEmit
       - run: npm run generate:poster-previews
-      - run: npm audit --json > npm-audit-patched.json
-        continue-on-error: true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: security-patch-review
-          path: |
-            package.json
-            package-lock.json
-            npm-audit-patched.json
-          retention-days: 3

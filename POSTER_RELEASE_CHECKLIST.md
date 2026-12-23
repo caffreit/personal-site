@@ -15,8 +15,9 @@ Status: 23 December 2026. **Sandbox end-to-end passed; production is not enabled
 
 Do not merge to release or activate payment/fulfilment flags until these gates are addressed.
 
-- [ ] Commit and verify reproducible dependency lockfile; resolve high/critical runtime audit findings. Review dev-only risks separately.
-- [ ] Confirm intended countries, tax treatment, and whether displayed poster price includes applicable taxes. Current checkout disables Stripe automatic tax; this is not a production tax decision.
+- [ ] Verify final committed dependency lockfile and build: CI upgrade candidate (Next 16.5.3, Sharp 0.35.6, eslint-config-next 16.5.3) reported zero audit findings and passed provider tests, TypeScript and preview generation. Retain the high/critical audit gate.
+- [x] Confirm intended launch destinations: IE, GB, DE, FR, US, CA, AU (owner confirmed 23 December). The owner reports no current VAT/sales tax registration.
+- [ ] Verify tax treatment and any registration/collection obligations for those destinations before accepting live payments. Current checkout disables Stripe automatic tax; that is not a production tax decision.
 - [ ] Create separate production database; review and apply the explicit migration in `db/migrations/001_poster_orders.sql` only to a new production database. CI exercises unique constraints and concurrent order/email claims; reconciliation still needs production integration. Never reuse the sandbox database or test keys.
 - [ ] Implement production checkout, shipping quotes, paid-session persistence, fulfilment / reconciliation and webhook mode checks with fail-closed controls. Today these deliberately accept sandbox only. A flag alone cannot launch the shop.
 - [ ] Verify live Stripe prices for the two launch editions, currency and amounts, and validate managed artwork by exact byte hash and SKU compatibility using live account read-only calls. Do not upload duplicates simply because the environment changes.
