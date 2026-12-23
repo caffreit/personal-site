@@ -83,19 +83,62 @@ export async function uploadManagedArtwork(file: Blob, filename: string, request
   if (!intent.ok) throw new Error("Upload intent failed: " + intent.status);
   const result = await intent.json();
   const url = new URL(result.uploadUrl);
-  // Never send the API credential to an unexpected host, protocol or redirect.
-  const allowedOrigins = ["https://api.prodigi.com","https://api.sandbox.prodigi.com"];
-  if (!allowedOrigins.includes(url.origin) || url.username || url.password ||
-      !/^\/v5\/assets\/uploads\/[^/]+$/.test(url.pathname)) {
-    // Only expose origin and route shape on a trusted Prodigi hostname; never the token.
-    const host = allowedOrigins.includes(url.origin) ? url.origin : "unrecognized-host";
-    const route = /^\/v5\/assets\/uploads\//.test(url.pathname) ? "upload-route" : "unexpected-route";
-    throw new Error("Unexpected upload destination: " + host + " " + route);
+  // Prodigi's authenticated API delegates the upload destination. Never forward
+  // its account key to cloud storage, never follow redirects, and require HTTPS.
+  if (url.protocol !== "https:" || url.port || url.username || url.password || url.hash)
+    throw new Error("Unsafe upload destination");
+  const host=url.hostname.toLowerCase(), q=url.searchParams;
+  const direct=["api.prodigi.com","api.sandbox.prodigi.com"].includes(host) &&
+    /^\/v5\/assets\/uploads\/[^/]+$/.test(url.pathname);
+  const firstParty=host.endsWith(".prodigi.com") || host==="prodigi.com";
+  const azure=/^[a-z0-9]{3,24}\.blob\.core\.windows\.net$/.test(host) &&
+    q.has("sig") && q.has("se") && q.has("sp") && /[cw]/.test(q.get("sp") ?? "");
+  const s3=/^(?:[a-z0-9][a-z0-9.-]*\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/.test(host) &&
+    q.has("X-Amz-Signature") && q.has("X-Amz-Credential") && q.has("X-Amz-Expires");
+  const gcs=(host==="storage.googleapis.com" || host.endsWith(".storage.googleapis.com")) &&
+    q.has("X-Goog-Signature") && q.has("X-Goog-Credential") && q.has("X-Goog-Expires");
+  if (!(direct || firstParty || azure || s3 || gcs)) {
+    // Domain only, no path, query values, signed tokens, or response body in logs.
+    const domain=host.split(".").slice(-3).join(".");
+    const safeDomain=/^[a-z0-9.-]{1,80}$/.test(domain)?domain:"unrecognized";
+    throw new Error("Unverified upload host: "+safeDomain);
   }
-  const asset = await data(await request(url.href,{method:"PUT",headers:{"X-API-Key":sandboxV5Key(),"Content-Type":"application/octet-stream"},
-    body:file,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(120000)}));
-  if (!validId(asset.id)) throw new Error("Invalid asset response");
-  return asset.id as string;
+  const headers:Record<string,string>={"Content-Type":direct?"application/octet-stream":file.type};
+  if (direct) headers["X-API-Key"]=sandboxV5Key();
+  if (azure) headers["x-ms-blob-type"]="BlockBlob";
+  console.log("prodigi_v5_upload_transport",direct?"prodigi-api":firstParty?"prodigi-delegated":azure?"azure-sas":s3?"s3-presigned":"gcs-signed");
+  const response=await request(url.href,{method:"PUT",headers,body:file,redirect:"error",cache:"no-store",
+    signal:AbortSignal.timeout(120000)});
+  if (!response.ok) throw new Error("Artwork PUT HTTP "+response.status);
+  console.log("prodigi_v5_upload_http",response.status);
+  // A signed object-store PUT normally returns an empty body. The asset must
+  // subsequently appear in the authenticated Prodigi library, not be inferred
+  // from a storage URL or an unrelated response.
+  let uploaded;
+  if (response.headers.get("content-type")?.includes("application/json")) {
+    try {uploaded=await response.json();} catch { /* empty JSON response */ }
+  }
+  if (direct && validId(uploaded?.data?.id)) return uploaded.data.id as string;
+  // A first-party delegated endpoint may return a resource ID too, but verify
+  // it in the authenticated account and require the expected filename/size.
+  const hintedId=uploaded?.data?.id ?? result.data?.id;
+  for(let i=0;i<8;i++){
+    try {
+      if(validId(hintedId)){
+        const asset=await getManagedArtwork(hintedId,request);
+        if(asset.name===filename && asset.sizeBytes===file.size) return hintedId;
+      }
+      const assets=await listManagedArtwork(request);
+      if(!Array.isArray(assets) || assets.length>=100) throw new Error("Review existing assets before provisioning");
+      const matches=assets.filter(asset=>asset.name===filename && asset.sizeBytes===file.size && validId(asset.id));
+      if(matches.length>1) throw new Error("Ambiguous artwork");
+      if(matches.length===1)return matches[0].id as string;
+    } catch(error) {
+      if(error instanceof Error && ["Ambiguous artwork","Review existing assets before provisioning"].includes(error.message))throw error;
+    }
+    if(i<7)await new Promise(resolve=>setTimeout(resolve,2000));
+  }
+  throw new Error("Artwork uploaded but asset not yet visible");
 }
 
 export async function validateManagedArtwork(assetId: string, request: typeof fetch = fetch) {

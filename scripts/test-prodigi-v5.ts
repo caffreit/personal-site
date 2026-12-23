@@ -80,7 +80,34 @@ async function main() {
     assert.equal(init?.redirect,"error");
     return Response.json({data:{id:"asset-greek"}},{status:201});
   }),"asset-greek");
-  await assert.rejects(uploadManagedArtwork(file,"art.png",async()=>Response.json({uploadUrl:"https://evil.example/v5/assets/uploads/token"})));
+  for(const [uploadUrl,transport] of [
+    ["https://prodigiassets.blob.core.windows.net/prints/example?sig=fake&sp=w&se=2026-12-24","azure"],
+    ["https://prodigi-assets.s3.eu-west-1.amazonaws.com/example?X-Amz-Signature=fake&X-Amz-Credential=fake&X-Amz-Expires=60","s3"],
+    ["https://uploads.prodigi.com/v5/upload/token","prodigi"],
+  ]){
+    assert.equal(await uploadManagedArtwork(file,"art.png",async(url,init)=>{
+      if(init?.method==="POST")return Response.json({uploadUrl,data:null},{status:201});
+      if(init?.method==="PUT"){
+        assert.equal(url,uploadUrl);
+        const headers=new Headers(init.headers);
+        assert.equal(headers.has("X-API-Key"),false);
+        assert.equal(headers.has("Authorization"),false);
+        assert.equal(headers.get("Content-Type"),"image/png");
+        assert.equal(init.redirect,"error");
+        if(transport==="azure")assert.equal(headers.get("x-ms-blob-type"),"BlockBlob");
+        return new Response(null,{status:201});
+      }
+      assert.equal(url,"https://api.prodigi.com/v5/assets?limit=100");
+      assert.equal(new Headers(init?.headers).get("X-API-Key"),"sandbox_test_mock");
+      return Response.json({data:[{id:"asset-greek",name:"art.png",sizeBytes:4}]});
+    }),"asset-greek");
+  }
+  let unsafePut=false;
+  await assert.rejects(uploadManagedArtwork(file,"art.png",async(_url,init)=>{
+    if(init?.method==="PUT")unsafePut=true;
+    return Response.json({uploadUrl:"https://evil.example/v5/assets/uploads/token"});
+  }));
+  assert.equal(unsafePut,false);
   process.env.PRODIGI_V5_PROVISION_COMMIT="commit-test";
   process.env.VERCEL_GIT_COMMIT_SHA="commit-test";
   assert.equal(await createSandboxSmokeDraft(order,"asset-greek",async(url,init)=>{

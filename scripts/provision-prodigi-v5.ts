@@ -50,7 +50,7 @@ async function main() {
 }
 main().catch(error=>{
   const message=error instanceof Error?error.message:"";
-  const safe=/^(Prodigi v5 HTTP [0-9]{3}|Upload intent failed: [0-9]{3}|Unexpected upload destination: (?:https:\/\/api\.prodigi\.com|https:\/\/api\.sandbox\.prodigi\.com|unrecognized-host) (?:upload-route|unexpected-route)|Invalid asset response|Expected PNG master|Expected A2 at 300 DPI|Review existing assets before provisioning|Ambiguous artwork|Artwork not validated|Sandbox authentication failed|Unexpected draft response|Artwork validation failed)$/.test(message)?message:"request_or_configuration_failed";
+  const safe=/^(Prodigi v5 HTTP [0-9]{3}|Upload intent failed: [0-9]{3}|Unsafe upload destination|Unverified upload host: [a-z0-9.-]{1,80}|Artwork PUT HTTP [0-9]{3}|Artwork uploaded but asset not yet visible|Invalid asset response|Expected PNG master|Expected A2 at 300 DPI|Review existing assets before provisioning|Ambiguous artwork|Artwork not validated|Sandbox authentication failed|Unexpected draft response|Artwork validation failed)$/.test(message)?message:"request_or_configuration_failed";
   console.error("prodigi_v5_provision_failed",safe);
   process.exitCode=1;
 });
