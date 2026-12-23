@@ -1,3 +1,4 @@
+import { liveFulfilmentReady, modeForDeployment, posterDatabaseUrl, sessionMatchesMode } from "./posterMode";
 import { neon } from "@neondatabase/serverless";
 
 type SubmissionResult = { kind: "accepted"; orderId: string } | { kind: "rejected" } | { kind: "uncertain" };
@@ -6,10 +7,11 @@ export type SubmitPoster = (order: Order, merchantReference: string) => Promise<
 
 // No provider adapter is wired until artwork and API contract are verified.
 export async function fulfilPaidPoster(sessionId: string, submit?: SubmitPoster) {
-  if (process.env.PRODIGI_ENABLE_FULFILMENT !== "true" || process.env.VERCEL_ENV !== "preview" ||
-      !process.env.PRODIGI_API_KEY?.startsWith("test_") || !process.env.DATABASE_URL || !submit) return "disabled";
-  if (!sessionId.startsWith("cs_test_")) throw new Error("Sandbox session required");
-  const sql = neon(process.env.DATABASE_URL);
+  const mode=modeForDeployment(), url=posterDatabaseUrl();
+  const sandbox=mode==="sandbox"&&process.env.PRODIGI_ENABLE_FULFILMENT==="true"&&process.env.PRODIGI_API_KEY?.startsWith("test_");
+  if ((!sandbox&&!liveFulfilmentReady())||!url||!submit)return "disabled";
+  if(!sessionMatchesMode(sessionId,mode))throw new Error("Session mode mismatch");
+  const sql=neon(url);
   // A single atomic UPDATE claims the order. No automatic reclaim after timeout:
   // a crash after the external request might have created a print order.
   const rows = await sql`UPDATE poster_orders SET status = 'submitting', updated_at = now()

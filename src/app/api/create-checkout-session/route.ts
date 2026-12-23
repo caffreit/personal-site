@@ -1,3 +1,4 @@
+import { allowedPosterCountry, liveProviderKey, modeForDeployment } from "@/lib/posterMode";
 import { NextResponse } from "next/server";
 import {
   getPosterPrice,
@@ -31,16 +32,15 @@ export async function POST(request: Request) {
   }
 
   const country = input.country;
-  if (typeof country !== "string" || !["IE","GB","DE","FR","US","CA","AU"].includes(country)) {
+  if (typeof country !== "string" || !allowedPosterCountry(country)) {
     return NextResponse.json({ error: "Select a delivery country." }, { status: 400 });
   }
-  const key = process.env.PRODIGI_API_KEY;
-  if (process.env.VERCEL_ENV !== "preview" || !key?.startsWith("test_") || !secret.startsWith("sk_test_")) {
-    return NextResponse.json({ error: "Sandbox shipping unavailable." }, { status: 503 });
-  }
+  const mode=modeForDeployment();
+  const key=mode==="live"?liveProviderKey():mode==="sandbox"&&process.env.PRODIGI_API_KEY?.startsWith("test_")?process.env.PRODIGI_API_KEY:undefined;
+  if(!key)return NextResponse.json({error:"Shipping unavailable."},{status:503});
   let shippingCents: number;
   try {
-    const response = await fetch("https://api.sandbox.prodigi.com/v4.0/quotes", {
+    const response = await fetch(mode==="live"?"https://api.prodigi.com/v4.0/quotes":"https://api.sandbox.prodigi.com/v4.0/quotes", {
       method: "POST", headers: { "X-API-Key": key, "Content-Type": "application/json" },
       body: JSON.stringify({ shippingMethod: "Standard", destinationCountryCode: country, currencyCode: "EUR", items: [{ sku: "GLOBAL-FAP-A2", copies: 1, assets: [{ printArea: "default" }] }] }),
       cache: "no-store", signal: AbortSignal.timeout(15000),
@@ -71,6 +71,8 @@ export async function POST(request: Request) {
     ui_mode: "form",
     "line_items[0][price]": price.id,
     "line_items[0][quantity]": "1",
+    "metadata[poster_checkout]": "drdimg-v1",
+    "metadata[poster_price_cents]": String(price.amount),
     "metadata[poster_id]": input.posterId,
     "metadata[variant_id]": input.variantId,
     billing_address_collection: "auto",
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
     return_url: origin.replace(/\/$/, "") + "/checkout/return?session_id={CHECKOUT_SESSION_ID}",
   });
   // For one-time payments payment_method_collection must be omitted.
-  // Automatic tax remains disabled pending live tax configuration.
+  // Live checkout is gated by an explicit verified no-collection tax configuration.
 
   try {
     const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {

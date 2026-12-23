@@ -1,3 +1,4 @@
+import { liveCheckoutReady } from './posterMode';
 // Server-side Stripe poster catalogue. Never accept Price IDs or amounts from a browser.
 export type PosterId = "greek-theogony" | "transit-theogony";
 export type PosterPrice = { amount: number; currency: string };
@@ -8,9 +9,7 @@ export const STRIPE_API_VERSION = "2026-11-18.endive";
 export function stripeKeysReady(): boolean {
   const secret = process.env.STRIPE_SECRET_KEY ?? "";
   const publishable = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
-  return (secret.startsWith("sk_test_") && publishable.startsWith("pk_test_")) ||
-    (process.env.STRIPE_ENABLE_LIVE_PAYMENTS === "true" &&
-      secret.startsWith("sk_live_") && publishable.startsWith("pk_live_"));
+  return (process.env.VERCEL_ENV === "preview" && secret.startsWith("sk_test_") && publishable.startsWith("pk_test_")) || liveCheckoutReady();
 }
 
 
@@ -31,14 +30,20 @@ export async function getPosterPrice(
   posterId: PosterId,
   variantId: string,
 ): Promise<(PosterPrice & { id: string }) | null> {
+  if(!stripeKeysReady())return null;
+  return readConfiguredPosterPrice(posterId,variantId);
+}
+
+// Read-only live preflight, independent of the public checkout switch.
+export async function readConfiguredPosterPrice(posterId:PosterId,variantId:string,request:typeof fetch=fetch):Promise<(PosterPrice&{id:string})|null>{
   const priceId = Object.prototype.hasOwnProperty.call(PRICE_IDS[posterId], variantId)
     ? PRICE_IDS[posterId][variantId]
     : undefined;
   const secret = process.env.STRIPE_SECRET_KEY;
-  if (!stripeKeysReady() || !priceId || !/^price_[A-Za-z0-9_]+$/.test(priceId)) return null;
+  if (!priceId || !/^price_[A-Za-z0-9_]+$/.test(priceId) || !(process.env.VERCEL_ENV==="preview"&&secret?.startsWith("sk_test_") || process.env.VERCEL_ENV==="production"&&process.env.POSTER_ENABLE_LIVE_PROVIDER_READS==="true"&&secret?.startsWith("sk_live_") || liveCheckoutReady())) return null;
 
   try {
-    const response = await fetch(
+    const response = await request(
       "https://api.stripe.com/v1/prices/" + encodeURIComponent(priceId),
       {
         headers: {
@@ -58,9 +63,11 @@ export async function getPosterPrice(
       currency?: string;
       unit_amount?: number | null;
       type?: string;
+      livemode?: boolean;
     };
     if (
       price.id !== priceId ||
+      (process.env.VERCEL_ENV==="production"&&price.livemode!==true) ||
       price.active !== true ||
       price.type !== "one_time" ||
       price.currency !== "eur" ||

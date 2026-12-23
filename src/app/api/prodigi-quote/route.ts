@@ -1,17 +1,17 @@
+import { allowedPosterCountry, liveProviderKey, liveCheckoutReady, modeForDeployment } from "@/lib/posterMode";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
-const countries = new Set(["IE", "GB", "DE", "FR", "US", "CA", "AU"]);
+
 
 export async function GET(request: Request) {
   const country = new URL(request.url).searchParams.get("country")?.toUpperCase() ?? "IE";
-  if (!countries.has(country)) return NextResponse.json({ error: "Unsupported destination" }, { status: 400 });
-  const key = process.env.PRODIGI_API_KEY;
-  if (process.env.VERCEL_ENV !== "preview" || !key?.startsWith("test_")) {
-    return NextResponse.json({ error: "Sandbox quotation unavailable" }, { status: 503 });
-  }
+  if (!allowedPosterCountry(country)) return NextResponse.json({ error: "Unsupported destination" }, { status: 400 });
+  const mode=modeForDeployment();
+  const key=mode==="live"&&liveCheckoutReady()?liveProviderKey():mode==="sandbox"&&process.env.PRODIGI_API_KEY?.startsWith("test_")?process.env.PRODIGI_API_KEY:undefined;
+  if(!key)return NextResponse.json({error:"Quotation unavailable"},{status:503});
   try {
-    const response = await fetch("https://api.sandbox.prodigi.com/v4.0/quotes", {
+    const response = await fetch(mode==="live"?"https://api.prodigi.com/v4.0/quotes":"https://api.sandbox.prodigi.com/v4.0/quotes", {
       method: "POST",
       headers: { "X-API-Key": key, "Content-Type": "application/json" },
       body: JSON.stringify({

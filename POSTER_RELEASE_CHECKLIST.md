@@ -27,3 +27,7 @@ Do not merge to release or activate payment/fulfilment flags until these gates a
 - [ ] Stage production with sales disabled; review build, environment and logs. Explicit approval before enabling live checkout and fulfilment, followed by one controlled real purchase and monitoring.
 
 No live orders or live keys were used to establish the sandbox result.
+
+## Production implementation preparation
+
+Live code paths use production-only `POSTER_LIVE_DATABASE_URL` and `PRODIGI_LIVE_API_KEY` (unprefixed dashboard key). No production values or activation flags are set. `POSTER_ENABLE_LIVE_PROVIDER_READS` enables the authenticated read-only preflight at `/api/internal/poster-live-preflight`; it checks both Stripe prices, provider validation and byte hashes, never creates orders. Scope all other credentials to production only. `POSTER_LIVE_CONFIG_VERIFIED` must remain false until database migration, live webhook routing, price/asset preflight and tax review are complete. Checkout additionally requires `STRIPE_ENABLE_LIVE_PAYMENTS`, `PRODIGI_ENABLE_LIVE_FULFILMENT`, `POSTER_ENABLE_LIVE_WEBHOOK`, `POSTER_ENABLE_LIVE_EMAILS`, and the approved `POSTER_LIVE_COUNTRIES` and `POSTER_LIVE_TAX_MODE`. `no_collection_confirmed` is only acceptable if independently confirmed for all enabled destinations; other tax configurations require further implementation. Disabling checkout alone leaves already-paid order processing enabled. Existing sandbox provider order creation and test-recipient email restrictions are unchanged.

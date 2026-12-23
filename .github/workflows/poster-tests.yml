@@ -9,6 +9,9 @@ on:
       - 'src/lib/prodigiOrders.ts'
       - 'src/lib/prodigiV5.ts'
       - 'scripts/test-prodigi-v5.ts'
+      - 'scripts/test-poster-live-mode.ts'
+      - 'src/app/api/internal/poster-live-preflight/route.ts'
+      - 'src/app/api/prodigi-quote/route.ts'
       - 'scripts/probe-prodigi-v5.ts'
       - 'src/app/api/internal/poster-submit-v5/route.ts'
       - 'src/lib/poster*.ts'
@@ -34,6 +37,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run test:prodigi
       - run: npm run test:prodigi:v5
+      - run: npx --no-install tsx scripts/test-poster-live-mode.ts
       - run: npx --no-install tsx scripts/test-poster-emails.ts
       - run: npx --no-install tsc --noEmit
 

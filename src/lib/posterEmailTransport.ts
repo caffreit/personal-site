@@ -1,3 +1,4 @@
+import { liveEmailReady, modeForDeployment, sessionMatchesMode } from "./posterMode";
 import { createHash } from "node:crypto";
 
 type Payload = { recipient: string; posterId: string; variantId: string; amountPaid: number; shippingAmount: number; currency: string; trackingUrl?: string | null };
@@ -25,8 +26,10 @@ export function buildPosterEmail(kind: EmailKind, p: Payload, recipient: string)
 }
 export async function sendPosterEmail(sessionId: string, kind: EmailKind, payload: Payload, request: typeof fetch = fetch) {
   const key = process.env.RESEND_API_KEY;
-  const recipient = process.env.POSTER_EMAIL_TEST_RECIPIENT;
-  if (process.env.VERCEL_ENV !== "preview" || process.env.POSTER_ENABLE_EMAILS !== "true" || !key || !recipient || !sessionId.startsWith("cs_test_")) throw new Error("Sandbox email disabled");
+  const mode=modeForDeployment();
+  const recipient=mode==="live"?payload.recipient:process.env.POSTER_EMAIL_TEST_RECIPIENT;
+  const enabled=mode==="live"?liveEmailReady():mode==="sandbox"&&process.env.POSTER_ENABLE_EMAILS==="true";
+  if(!enabled||!key||!recipient||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!sessionMatchesMode(sessionId,mode))throw new Error("Poster email disabled or mode mismatch");
   const body = buildPosterEmail(kind,payload,recipient);
   const idempotencyKey = createHash("sha256").update("poster-email:"+sessionId+":"+kind).digest("hex");
   const response = await request("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:JSON.stringify(body),signal:AbortSignal.timeout(10000),cache:"no-store"});

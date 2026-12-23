@@ -1,3 +1,4 @@
+import { liveFulfilmentReady, modeForDeployment, posterDatabaseUrl, sessionMatchesMode } from "@/lib/posterMode";
 import { processPosterEmails } from "@/lib/posterEmailQueue";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -50,13 +51,15 @@ export async function POST(request: Request) {
   ) {
     const session = event.data?.object;
     if (session?.payment_status === "paid") {
-      if (event.livemode !== false) return new Response("Sandbox only", { status: 400 });
+      const mode=modeForDeployment();
+      if(!mode||event.livemode!==(mode==="live")||!sessionMatchesMode(session.id,mode))return new Response("Payment mode mismatch",{status:400});
+      if(mode==="live"&&(!posterDatabaseUrl()||!process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_")))return new Response("Production order processing unavailable",{status:503});
       if (!session.metadata?.poster_id) return NextResponse.json({ received: true });
       try {
         const created = await recordPaidPosterOrder(session);
         console.info(created ? "Poster order recorded" : "Duplicate poster order ignored", session.id);
-        // Explicit preview-only opt-in. Production and v4 paths remain unchanged.
-        if (session.id && isAuthorizedSandboxPosterTest(session)) {
+        // Live processing and a narrowly scoped preview test have separate gates.
+        if (session.id && (mode==="live"?liveFulfilmentReady():isAuthorizedSandboxPosterTest(session))) {
           const outcome=await fulfilPaidPoster(session.id,createProdigiV5Submit());
           console.info("prodigi_v5_checkout_fulfilment",{outcome});
         }

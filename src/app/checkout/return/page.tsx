@@ -1,3 +1,4 @@
+import { modeForDeployment, sessionMatchesMode } from "@/lib/posterMode";
 import Link from "next/link";
 import { STRIPE_API_VERSION } from "@/lib/stripePosterCheckout";
 
@@ -11,7 +12,7 @@ export default async function CheckoutReturn({
   const { session_id: sessionId } = await searchParams;
   let status: "paid" | "pending" | "unknown" = "unknown";
 
-  if (sessionId && /^cs_(test|live)_[A-Za-z0-9_]+$/.test(sessionId) && process.env.STRIPE_SECRET_KEY) {
+  if (sessionMatchesMode(sessionId,modeForDeployment()) && process.env.STRIPE_SECRET_KEY) {
     try {
       const response = await fetch(
         "https://api.stripe.com/v1/checkout/sessions/" + encodeURIComponent(sessionId),
@@ -39,7 +40,7 @@ export default async function CheckoutReturn({
       </h1>
       <p className="mt-5 text-[var(--text-muted)]">
         {status === "paid"
-          ? "Your payment was successful. Your order will be handled separately once fulfilment is configured."
+          ? "Your payment was successful. We will email you with order and shipping updates."
           : status === "pending"
             ? "We have not yet confirmed payment. Please check again shortly before making another purchase."
             : "We could not verify this checkout. Check your payment history or contact us before retrying."}

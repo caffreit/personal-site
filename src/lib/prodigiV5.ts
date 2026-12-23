@@ -1,3 +1,4 @@
+import { liveProviderKey, liveFulfilmentReady, modeForDeployment, type PosterMode } from "./posterMode";
 import { createHash } from "node:crypto";
 import type { SubmitPoster } from "./posterFulfilment";
 import { buildProdigiRequest, orderKey } from "./prodigiOrders";
@@ -15,9 +16,15 @@ export function sandboxV5Key() {
   return "sandbox_" + key;
 }
 
+function v5Key(){
+  if(modeForDeployment()==="sandbox")return sandboxV5Key();
+  const key=liveProviderKey();
+  if(!key)throw new Error("Live Prodigi reads disabled");
+  return "live_"+key;
+}
 async function call(path: string, request: typeof fetch, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
-  headers.set("X-API-Key", sandboxV5Key());
+  headers.set("X-API-Key", v5Key());
   return request(BASE + path, { ...init, headers, redirect: "error", cache: "no-store",
     signal: AbortSignal.timeout(init.method === "PUT" ? 120000 : 15000) });
 }
@@ -32,6 +39,7 @@ async function data(response: Response) {
 }
 
 export async function probeV5Sandbox(request: typeof fetch = fetch) {
+  sandboxV5Key();
   const response = await call("/orders?limit=1", request);
   if (!response.ok) return {authenticated:false, httpStatus:response.status};
   const payload = await response.json();
@@ -45,6 +53,7 @@ export async function listManagedArtwork(request: typeof fetch = fetch) {
 // A draft-only smoke test exercises the same payload and idempotency contract
 // without submission or personal customer details. Explicit build opt-in only.
 export async function createSandboxSmokeDraft(order: Order, assetId: string, request: typeof fetch = fetch, expectedHash?: string) {
+  sandboxV5Key();
   if (!process.env.PRODIGI_V5_PROVISION_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA !== process.env.PRODIGI_V5_PROVISION_COMMIT)
     throw new Error("Smoke draft disabled");
   if (!await validateManagedArtwork(assetId, request, expectedHash)) throw new Error("Artwork validation failed");
@@ -173,7 +182,7 @@ export async function verifyManagedArtworkBytes(assetId: string, expectedHash: s
     if(!known){console.log("prodigi_v5_artwork_download_host",/^[a-z0-9.-]{1,100}$/.test(host)?host:"unrecognized");return false;}
     // Redirects are inspected individually; credentials are never forwarded.
     try{
-      response=await request(url.href,{headers:api&&hop===0?{"X-API-Key":sandboxV5Key()}:{},redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(60000)});
+      response=await request(url.href,{headers:api&&hop===0&&(modeForDeployment()==="sandbox"||host==="api.prodigi.com")?{"X-API-Key":v5Key()}:{},redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(60000)});
     }catch(error){console.log("prodigi_v5_artwork_download_network",error instanceof Error?error.name:"unknown");return false;}
     if(![301,302,303,307,308].includes(response.status))break;
     const location=response.headers.get("location");
@@ -231,30 +240,33 @@ export function configuredAsset(order: Order) {
   return undefined;
 }
 
-export function buildV5Request(order: Order, assetId: string) {
+export function buildV5Request(order: Order, assetId: string, mode:PosterMode="sandbox") {
   if (!validId(assetId)) throw new Error("Invalid asset ID");
   // Reuse existing validated recipient and product constraints, but never send a URL in v5.
-  const legacy = buildProdigiRequest(order, "https://example.invalid/");
+  const legacy = buildProdigiRequest(order, "https://example.invalid/",mode);
   if (order.stripe_session_id.length > 100) throw new Error("Merchant reference too long");
   return {submit:true, merchantReference:legacy.merchantReference, shippingMethod:"standard",
     recipient:legacy.recipient, metadata:{posterOrderKey:orderKey(order.stripe_session_id)},
     items:[{sku:SKU,quantity:1,sizing:"fillPrintArea",assets:[{printArea:PRINT_AREA,assetId}]}]};
 }
 
-// Only called explicitly by the sandbox worker after a paid order is claimed.
-// No live mode, no inline URL fallback, no automatic retries.
+// Called only after a paid order is claimed. Live mode has a separate explicit gate.
+// No inline URL fallback or automatic create retries.
 export function createProdigiV5Submit(request: typeof fetch = fetch): SubmitPoster {
   return async (order) => {
-    sandboxV5Key();
-    if (process.env.PRODIGI_ENABLE_FULFILMENT !== "true" || process.env.PRODIGI_ENABLE_V5_SANDBOX !== "true")
-      throw new Error("V5 sandbox fulfilment disabled");
+    const mode=modeForDeployment();
+    if(mode==="sandbox") {
+      sandboxV5Key();
+      if(process.env.PRODIGI_ENABLE_FULFILMENT !== "true" || process.env.PRODIGI_ENABLE_V5_SANDBOX !== "true") throw new Error("V5 sandbox fulfilment disabled");
+    } else if(mode!=="live" || !liveFulfilmentReady()) throw new Error("V5 live fulfilment disabled");
     const assetId = configuredAsset(order);
     if (!assetId) return {kind:"rejected"};
     let body;
     try {
-      body = buildV5Request(order,assetId);
+      body = buildV5Request(order,assetId,mode);
       const expectedHash=order.poster_id==="greek-theogony"?process.env.PRODIGI_V5_HASH_GREEK_THEOGONY:process.env.PRODIGI_V5_HASH_TRANSIT_THEOGONY;
       if (!await validateManagedArtwork(assetId,request,expectedHash)) return {kind:"rejected"};
+      if(mode==="live"&&(!expectedHash||!await verifyManagedArtworkBytes(assetId,expectedHash,request)))return {kind:"rejected"};
     } catch { return {kind:"rejected"}; } // no order request was made
     try {
       const init = json(body);

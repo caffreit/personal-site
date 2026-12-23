@@ -1,3 +1,4 @@
+import { liveWebhookReady } from "@/lib/posterMode";
 import { processPosterEmails } from "@/lib/posterEmailQueue";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { syncProviderOrderCandidates } from "@/lib/posterReconciliation";
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   console.info("prodigi_webhook_received");
   const headers = {"Cache-Control":"no-store"};
   const secret = process.env.PRODIGI_WEBHOOK_SECRET;
-  if (process.env.VERCEL_ENV !== "preview" || process.env.PRODIGI_ENABLE_WEBHOOK !== "true" || !secret || secret.length < 32)
+  if (!(liveWebhookReady()||(process.env.VERCEL_ENV === "preview" && process.env.PRODIGI_ENABLE_WEBHOOK === "true")) || !secret || secret.length < 32)
     { console.warn("prodigi_webhook_disabled"); return new Response("Not available",{status:404,headers}); }
   if (!timingSafeEqual(hash(new URL(request.url).searchParams.get("token") ?? ""),hash(secret)))
     { console.warn("prodigi_webhook_unauthorized"); return new Response("Unauthorized",{status:401,headers}); }

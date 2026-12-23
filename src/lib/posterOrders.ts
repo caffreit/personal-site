@@ -1,3 +1,4 @@
+import { allowedPosterCountry, modeForDeployment, posterDatabaseUrl, sessionMatchesMode, supportedPoster } from "./posterMode";
 import { neon } from "@neondatabase/serverless";
 
 export type PaidPosterSession = {
@@ -16,13 +17,14 @@ export type PaidPosterSession = {
 };
 
 export async function recordPaidPosterOrder(s: PaidPosterSession) {
-  if (process.env.VERCEL_ENV !== "preview" || !process.env.DATABASE_URL) throw new Error("Sandbox database unavailable");
+  const mode=modeForDeployment(),url=posterDatabaseUrl();
+  if(!mode||!url)throw new Error("Order database unavailable");
   const m = s.metadata;
   const shipping = s.collected_information?.shipping_details ?? s.shipping_details;
   const amount = s.amount_total;
   const postage = s.total_details?.amount_shipping;
-  if (!s.id?.startsWith("cs_test_") || s.mode !== "payment" || s.currency !== "eur" ||
-      !s.payment_intent || !m?.poster_id || !m.variant_id ||
+  if (!sessionMatchesMode(s.id,mode) || s.mode !== "payment" || s.currency !== "eur" ||
+      !s.payment_intent || !m?.poster_id || !m.variant_id || !supportedPoster(m.poster_id,m.variant_id) ||
       !shipping?.name || !shipping.address?.line1 || !shipping.address.country ||
       shipping.address.country !== m.shipping_country ||
       !s.customer_details?.email || typeof amount !== "number" || typeof postage !== "number" ||
@@ -30,9 +32,10 @@ export async function recordPaidPosterOrder(s: PaidPosterSession) {
       postage <= 0 || amount <= postage || String(postage) !== m.shipping_cents) {
     throw new Error("Invalid paid poster session");
   }
-  const sql = neon(process.env.DATABASE_URL);
+  if(mode==="live"&&(s.payment_status!=="paid"||m.poster_checkout!=="drdimg-v1"||!allowedPosterCountry(m.shipping_country)||!/^\d+$/.test(m.poster_price_cents??"")||Number(m.poster_price_cents)+postage!==amount))throw new Error("Invalid live checkout metadata");
+  const sql = neon(url);
   // Sandbox bootstrap only; production should use explicit migrations.
-  await sql`CREATE TABLE IF NOT EXISTS poster_orders (
+  if(mode==="sandbox")await sql`CREATE TABLE IF NOT EXISTS poster_orders (
     stripe_session_id text PRIMARY KEY,
     stripe_payment_intent_id text NOT NULL,
     poster_id text NOT NULL,

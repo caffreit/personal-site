@@ -1,11 +1,11 @@
+import { liveEmailReady, modeForDeployment, posterDatabaseUrl } from "./posterMode";
 import { neon } from "@neondatabase/serverless";
 import { sendPosterEmail, type EmailKind } from "./posterEmailTransport";
 
 function database() {
-  if (process.env.VERCEL_ENV !== "preview" || !process.env.DATABASE_URL) {
-    throw new Error("Sandbox email database unavailable");
-  }
-  return neon(process.env.DATABASE_URL);
+  const url=posterDatabaseUrl();
+  if(!url)throw new Error("Email database unavailable");
+  return neon(url);
 }
 
 // Derive pending notifications from durable orders rather than relying on
@@ -14,7 +14,7 @@ export async function enqueuePosterEmails(sessionId?: string, onlyKind?: EmailKi
   const cutoff = process.env.POSTER_EMAIL_START_AT;
   if (!cutoff || !Number.isFinite(Date.parse(cutoff))) throw new Error("Email start time required");
   const sql = database();
-  await sql`CREATE TABLE IF NOT EXISTS poster_emails (
+  if(modeForDeployment()==="sandbox")await sql`CREATE TABLE IF NOT EXISTS poster_emails (
     stripe_session_id text NOT NULL REFERENCES poster_orders(stripe_session_id),
     kind text NOT NULL CHECK (kind IN ('confirmation','shipment')),
     status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','sending','sent','needs_review')),
@@ -31,7 +31,7 @@ export async function enqueuePosterEmails(sessionId?: string, onlyKind?: EmailKi
         'currency',currency,'trackingUrl',tracking_url)
     FROM poster_orders
     CROSS JOIN (VALUES ('confirmation'),('shipment')) AS kinds(kind)
-    WHERE left(stripe_session_id,8) = 'cs_test_'
+    WHERE left(stripe_session_id,8) = ${modeForDeployment()==="live"?"cs_live_":"cs_test_"}
       AND created_at >= ${cutoff}::timestamptz
       AND (${sessionId ?? null}::text IS NULL OR stripe_session_id = ${sessionId ?? null})
       AND (${onlyKind ?? null}::text IS NULL OR kind = ${onlyKind ?? null})
@@ -45,15 +45,16 @@ export async function enqueuePosterEmails(sessionId?: string, onlyKind?: EmailKi
   return rows.length;
 }
 
-// No caller or email transport is wired yet. Historical sandbox orders must
-// not be automatically sent to their original recipients during testing.
+// Historical sandbox orders must not be sent to original recipients during testing.
 
 export async function processPosterEmails(sessionId?: string, onlyKind?: EmailKind) {
-  if (process.env.POSTER_ENABLE_EMAILS !== "true" || !process.env.POSTER_EMAIL_TEST_RECIPIENT || !process.env.RESEND_API_KEY) return {sent:0, review:0};
+  const sandbox=modeForDeployment()==="sandbox"&&process.env.POSTER_ENABLE_EMAILS==="true"&&Boolean(process.env.POSTER_EMAIL_TEST_RECIPIENT&&process.env.RESEND_API_KEY);
+  if(!sandbox&&!liveEmailReady())return {sent:0,review:0};
   await enqueuePosterEmails(sessionId, onlyKind);
   const sql = database();
   const rows = await sql`WITH next AS (
     SELECT stripe_session_id, kind FROM poster_emails WHERE status = 'pending'
+      AND left(stripe_session_id,8)=${modeForDeployment()==="live"?"cs_live_":"cs_test_"}
       AND (${sessionId ?? null}::text IS NULL OR stripe_session_id = ${sessionId ?? null})
       AND (${onlyKind ?? null}::text IS NULL OR kind = ${onlyKind ?? null})
     ORDER BY created_at LIMIT 3 FOR UPDATE SKIP LOCKED

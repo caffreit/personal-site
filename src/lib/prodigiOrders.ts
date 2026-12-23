@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { allowedPosterCountry, sessionMatchesMode, type PosterMode } from "./posterMode";
 import type { SubmitPoster } from "./posterFulfilment";
 
 type Order = Parameters<SubmitPoster>[0];
@@ -6,13 +7,13 @@ type Shipping = { name?: string; address?: Record<string, string | null> };
 export function orderKey(sessionId: string) {
   return createHash("sha256").update("poster:" + sessionId).digest("hex");
 }
-export function buildProdigiRequest(order: Order, artwork: string) {
+export function buildProdigiRequest(order: Order, artwork: string, mode:PosterMode="sandbox") {
   const shipping = order.shipping_address as Shipping;
   const a = shipping?.address;
   const supported = (order.poster_id === "greek-theogony" && order.variant_id === "translucent") ||
     (order.poster_id === "transit-theogony" && order.variant_id === "ring");
-  if (!supported || !order.stripe_session_id.startsWith("cs_test_") || !shipping?.name || !a?.line1 ||
-      !a.city || !a.postal_code || !a.country || !["IE","GB","DE","FR","US","CA","AU"].includes(a.country) ||
+  if (!supported || !sessionMatchesMode(order.stripe_session_id,mode) || !shipping?.name || !a?.line1 ||
+      !a.city || !a.postal_code || !a.country || !(mode==="sandbox"?["IE","GB","DE","FR","US","CA","AU"].includes(a.country):allowedPosterCountry(a.country)) ||
       !order.customer_email || new URL(artwork).protocol !== "https:") throw new Error("Invalid order configuration");
   return { merchantReference: order.stripe_session_id, idempotencyKey: orderKey(order.stripe_session_id), shippingMethod: "Standard", recipient: {
     name: shipping.name, email: order.customer_email, address: {
