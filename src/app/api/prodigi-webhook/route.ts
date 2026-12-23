@@ -1,7 +1,7 @@
 import { processPosterEmails } from "@/lib/posterEmailQueue";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { syncProviderOrder } from "@/lib/posterReconciliation";
-import { prodigiCallbackOrderId } from "@/lib/prodigiCallback";
+import { prodigiCallbackOrderId, describeProdigiCallback, parseProdigiCallback } from "@/lib/prodigiCallback";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -19,10 +19,10 @@ export async function POST(request: Request) {
     const raw = await request.text();
     if (raw.length > 262144) return new Response("Too large",{status:413,headers});
     let event;
-    try { event = JSON.parse(raw); } catch { return new Response("Invalid JSON",{status:400,headers}); }
+    try { event = parseProdigiCallback(raw); } catch { return new Response("Invalid JSON",{status:400,headers}); }
     const id = prodigiCallbackOrderId(event);
     if (!id)
-      { console.warn("prodigi_webhook_invalid_event"); return new Response("Invalid event",{status:400,headers}); }
+      { console.warn("prodigi_webhook_invalid_event", JSON.stringify(describeProdigiCallback(event))); return new Response("Invalid event",{status:400,headers}); }
     // Event body is never used as authoritative order state.
     const outcome = await syncProviderOrder(id);
     console.info("prodigi_webhook_processed", { outcome, orderId: id });

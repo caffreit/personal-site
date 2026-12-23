@@ -1,4 +1,4 @@
-import { prodigiCallbackOrderId } from "../src/lib/prodigiCallback";
+import { prodigiCallbackOrderId, parseProdigiCallback } from "../src/lib/prodigiCallback";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { buildV5Request, createProdigiV5Submit, createSandboxSmokeDraft, getManagedArtwork, ingestManagedArtwork, probeV5Sandbox,
@@ -13,6 +13,8 @@ async function main() {
   assert.equal(prodigiCallbackOrderId({...event,data:{id:"ord_123456"}}),"ord_123456");
   assert.equal(prodigiCallbackOrderId({...event,data:{order:{id:"ord_123456"},id:"ord_999"}}),null);
   assert.equal(prodigiCallbackOrderId({...event,data:{order:{id:123456}}}),null);
+  assert.equal(prodigiCallbackOrderId({...event,data:{order:{id:"123456"}}}),"ord_123456");
+  assert.equal(prodigiCallbackOrderId(parseProdigiCallback('{"specversion":"1.0","type":"com.prodigi.order.status.stage.changed","data":{"order":{"id":76710844260979712}}}')),"ord_76710844260979712");
   assert.equal(prodigiCallbackOrderId({...event,type:"other"}),null);
   Object.assign(process.env,{VERCEL_ENV:"preview",PRODIGI_API_KEY:"test_mock",
     PRODIGI_ENABLE_FULFILMENT:"true",PRODIGI_ENABLE_V5_SANDBOX:"true",PRODIGI_ENABLE_ARTWORK_WRITES:"true",
