@@ -162,7 +162,8 @@ export async function verifyManagedArtworkBytes(assetId: string, expectedHash: s
   if(url.protocol!=="https:" || url.port || url.username || url.password || url.hash) return false;
   const host=url.hostname;
   const api=["api.prodigi.com","api.sandbox.prodigi.com"].includes(host);
-  const known=api || host.endsWith(".prodigi.com") ||
+  // Pwinty is a Prodigi operating company; exact host returned by authenticated asset lookup.
+  const known=api || host.endsWith(".prodigi.com") || host==="live-services.pwinty.com" ||
     host==="prodigi-v5-func-live.azurewebsites.net" ||
     /^[a-z0-9]{3,24}\.blob\.core\.windows\.net$/.test(host) ||
     /^(?:[a-z0-9][a-z0-9.-]*\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/.test(host) ||
