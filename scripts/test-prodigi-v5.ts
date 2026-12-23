@@ -37,6 +37,14 @@ async function main() {
   };
   assert.deepEqual(await createProdigiV5Submit(mock)(order,order.stripe_session_id),{kind:"accepted",orderId:"ord_"+id});
   assert.equal(submissions,1);
+  let createCalls=0,readCalls=0;
+  assert.deepEqual(await createProdigiV5Submit(async(url)=>{
+    if(String(url).endsWith("/validate"))return Response.json(valid);
+    if(String(url).endsWith("/orders")){createCalls++;return Response.json({data:{id,merchantReference:order.stripe_session_id,status:"pending_submission"}},{status:202});}
+    if(String(url).endsWith("/orders/"+id)){readCalls++;return Response.json(created);}
+    throw new Error("Unexpected request");
+  })(order,order.stripe_session_id),{kind:"accepted",orderId:"ord_"+id});
+  assert.equal(createCalls,1);assert.equal(readCalls,1);
   for(const payload of [{data:{valid:false,status:"invalid",issues:[]}},{data:{valid:true,status:"valid",issues:[{severity:"warning"}]}},{data:{valid:true,status:"valid"}},{data:{valid:true,status:"unknown",issues:[]}}]){
     assert.deepEqual(await createProdigiV5Submit(async(url)=>{
       assert(String(url).endsWith("/validate"));return Response.json(payload);

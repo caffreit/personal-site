@@ -2,16 +2,15 @@ import { neon } from "@neondatabase/serverless";
 import { readProdigiOrder, orderKey } from "./prodigiOrders";
 import { readV5Order } from "./prodigiV5";
 
-// v4 identity remains authoritative for legacy orders. v5 returns its key in metadata.
+// v5 metadata identifies v5 orders; v4 idempotency remains authoritative for legacy orders.
 // Both APIs share the same order ID namespace; never accept an identity mismatch.
 async function readVerifiedOrder(id: string, sessionId: string, readOrder = readProdigiOrder) {
   const matches = (snapshot: {merchantReference: unknown; idempotencyKey: unknown}) =>
     snapshot.merchantReference === sessionId && snapshot.idempotencyKey === orderKey(sessionId);
-  try { const snapshot = await readOrder(id); if (matches(snapshot)) return snapshot; } catch { /* try v5 below */ }
   if (process.env.PRODIGI_ENABLE_V5_SANDBOX === "true") {
-    const snapshot = await readV5Order(id);
-    if (matches(snapshot)) return snapshot;
+    try {const snapshot=await readV5Order(id); if(matches(snapshot))return snapshot;} catch { /* legacy fallback */ }
   }
+  try { const snapshot = await readOrder(id); if (matches(snapshot)) return snapshot; } catch { /* identity unavailable */ }
   throw new Error("Order identity mismatch or unavailable");
 }
 
@@ -23,7 +22,7 @@ function database() {
 // Invoke from a future authenticated worker, not a public endpoint.
 export async function syncSubmittedOrders(readOrder = readProdigiOrder) {
   const sql = database();
-  const rows = await sql`SELECT stripe_session_id, prodigi_order_id, status, updated_at FROM poster_orders
+  const rows = await sql`SELECT stripe_session_id, prodigi_order_id, status, updated_at::text AS updated_at FROM poster_orders
     WHERE prodigi_order_id IS NOT NULL AND status NOT IN ('completed','cancelled','failed')
     ORDER BY updated_at ASC LIMIT 3`;
   let updated = 0, errors = 0;
@@ -32,7 +31,7 @@ export async function syncSubmittedOrders(readOrder = readProdigiOrder) {
       const snapshot = await readVerifiedOrder(row.prodigi_order_id,row.stripe_session_id,readOrder);
       const changed = await sql`UPDATE poster_orders SET status = ${snapshot.status}, tracking_url = COALESCE(${snapshot.trackingUrl}, tracking_url), updated_at = now()
         WHERE stripe_session_id = ${row.stripe_session_id} AND prodigi_order_id = ${row.prodigi_order_id}
-        AND status = ${row.status} AND updated_at = ${row.updated_at} RETURNING stripe_session_id`;
+        AND status = ${row.status} AND updated_at = ${row.updated_at}::timestamptz RETURNING stripe_session_id`;
       updated += changed.length;
     } catch {
       errors++;

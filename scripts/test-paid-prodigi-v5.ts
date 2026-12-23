@@ -95,8 +95,20 @@ async function main(){
   if(typeof id!=="string"||!/^ord_\d+$/.test(id))throw new Error("invalid_provider_id");
   for(let attempt=0;attempt<7;attempt++){
     try{
-      const snapshot=await readV5Order(id);
+      const inspect:typeof fetch=async(url,init)=>{
+        const response=await fetch(url,init);
+        if(String(url).includes("/orders/")&&response.ok){
+          const order=(await response.clone().json()).data;
+          const shipment=order?.shipments?.[0];
+          const keys=(v:unknown)=>v&&typeof v==="object"?Object.keys(v).filter(k=>/^[a-zA-Z_]{1,40}$/.test(k)):[];
+          report("provider_poll_shape",{status:typeof order?.status==="string"&&/^[a-z_]{1,40}$/.test(order.status)?order.status:null,
+            shipments:Array.isArray(order?.shipments)?order.shipments.length:null,shipmentKeys:keys(shipment),trackingKeys:keys(shipment?.tracking)});
+        }
+        return response;
+      };
+      const snapshot=await readV5Order(id,inspect);
       if(snapshot.merchantReference!==sessionId || snapshot.idempotencyKey!==orderKey(sessionId))throw new Error("identity_mismatch");
+      report("provider_verified",{id,status:snapshot.status,tracking:Boolean(snapshot.trackingUrl)});
       const outcome=await syncProviderOrder(id);
       report("reconcile",{id,status:snapshot.status,tracking:Boolean(snapshot.trackingUrl),outcome});
       if(["shipped","completed"].includes(snapshot.status)&&snapshot.trackingUrl){
@@ -108,7 +120,7 @@ async function main(){
       if(["cancelled","failed","completed","on_hold"].includes(snapshot.status))return;
     } catch (error){
       const message=error instanceof Error?error.message:"";
-      report("reconcile_error",{reason:/^(Prodigi v5 HTTP \d{3}|Order identity mismatch|Order identity mismatch or unavailable|Unknown provider status|identity_mismatch)$/.test(message)?message:"request_or_shape_failed"});
+      report("reconcile_error",{reason:/^(Prodigi v5 HTTP \d{3}|Order identity mismatch|Order identity mismatch or unavailable|Unknown provider status|identity_mismatch|Concurrent update; retry|Ambiguous order|Sandbox only)$/.test(message)?message:"request_or_shape_failed",code:error&&typeof error==="object"&&"code" in error&&typeof error.code==="string"&&/^[A-Z0-9]{5}$/.test(error.code)?error.code:null});
     }
     if(attempt<6)await new Promise(r=>setTimeout(r,10000));
   }

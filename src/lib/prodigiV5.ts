@@ -264,9 +264,22 @@ export function createProdigiV5Submit(request: typeof fetch = fetch): SubmitPost
       const created = await data(response);
       // Numeric IDs are strings, never JS numbers. Store the callback-compatible format.
       if (typeof created.id !== "string" || !/^\d+$/.test(created.id)) return {kind:"uncertain"};
-      if (created.merchantReference !== body.merchantReference || created.metadata?.posterOrderKey !== body.metadata.posterOrderKey)
-        return {kind:"uncertain"};
-      return {kind:"accepted",orderId:"ord_"+created.id};
+      const orderId="ord_"+created.id;
+      if (created.merchantReference !== undefined && created.merchantReference !== body.merchantReference) return {kind:"uncertain"};
+      if (created.metadata?.posterOrderKey !== undefined && created.metadata.posterOrderKey !== body.metadata.posterOrderKey) return {kind:"uncertain"};
+      // Creation returns a summary; the full GET includes the durable metadata.
+      if(created.merchantReference===body.merchantReference && created.metadata?.posterOrderKey===body.metadata.posterOrderKey)
+        return {kind:"accepted",orderId};
+      for(let attempt=0;attempt<3;attempt++){
+        try{
+          const snapshot=await readV5Order(orderId,request);
+          if(snapshot.merchantReference===body.merchantReference && snapshot.idempotencyKey===body.metadata.posterOrderKey)
+            return {kind:"accepted",orderId};
+          if(snapshot.merchantReference!==body.merchantReference || snapshot.idempotencyKey!==undefined) return {kind:"uncertain"};
+        }catch{ /* read-only retry; never retry the create request */ }
+        if(attempt<2)await new Promise(r=>setTimeout(r,500));
+      }
+      return {kind:"uncertain"};
     } catch { return {kind:"uncertain"}; }
   };
 }
