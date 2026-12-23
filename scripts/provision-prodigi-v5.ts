@@ -16,6 +16,7 @@ async function main() {
   const assets = await listManagedArtwork();
   if (!Array.isArray(assets) || assets.length >= 100) throw new Error("Review existing assets before provisioning");
   const ids:string[]=[];
+  let allValid=true;
   for (const master of masters) {
     const bytes=await readFile(master.path);
     if (bytes.subarray(0,8).toString("hex") !== "89504e470d0a1a0a") throw new Error("Expected PNG master");
@@ -24,7 +25,7 @@ async function main() {
     if (Math.abs(short-4961)>10 || Math.abs(long-7016)>10) throw new Error("Expected A2 at 300 DPI");
     const hash=createHash("sha256").update(bytes).digest("hex");
     const filename="drdimg-"+master.variant.replace("/","-")+"-"+hash.slice(0,24)+".png";
-    const matches=assets.filter(asset=>asset.name===filename);
+    const matches=assets.filter(asset=>asset.name===filename || asset.name===filename.slice(0,-4));
     if (matches.length>1) throw new Error("Ambiguous artwork");
     console.log("prodigi_v5_provision_stage", JSON.stringify({variant:master.variant,stage:matches.length===1?"reuse":"upload"}));
     const id=matches.length===1 ? matches[0].id : await uploadManagedArtwork(new Blob([bytes],{type:"image/png"}),filename);
@@ -34,15 +35,26 @@ async function main() {
     for(let i=0;i<5;i++){
       try {
         const asset=await getManagedArtwork(id);
-        if (asset.dimensions?.widthPx===width && asset.dimensions?.heightPx===height &&
-            await validateManagedArtwork(id)) {valid=true;break;}
-      } catch { /* wait for managed artwork processing */ }
+        const d=asset.dimensions;
+        const safeNumber=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v:null;
+        const safeStatus=typeof asset.status==="string"&&/^[a-zA-Z0-9_-]{1,60}$/.test(asset.status)?asset.status:null;
+        console.log("prodigi_v5_asset_shape",JSON.stringify({variant:master.variant,attempt:i,status:safeStatus,
+          widthPx:safeNumber(d?.widthPx),heightPx:safeNumber(d?.heightPx),width:safeNumber(d?.width),height:safeNumber(d?.height),
+          rootWidth:safeNumber(asset.width),rootHeight:safeNumber(asset.height),sizeBytes:safeNumber(asset.sizeBytes),
+          keys:Object.keys(asset).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k)),dimensionsKeys:d&&typeof d==="object"?Object.keys(d).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k)):[]}));
+        const compatible=await validateManagedArtwork(id);
+        if (d?.widthPx===width && d?.heightPx===height && compatible) {valid=true;break;}
+      } catch(error) {
+        const message=error instanceof Error?error.message:"";
+        console.log("prodigi_v5_validation_request_failed",/^Prodigi v5 HTTP [0-9]{3}$/.test(message)?message:"request_or_shape_failed");
+      }
       if(i<4) await new Promise(resolve=>setTimeout(resolve,3000));
     }
     console.log("prodigi_v5_artwork_validation",JSON.stringify({variant:master.variant,id,valid}));
-    if (!valid) throw new Error("Artwork not validated");
+    if (!valid) allValid=false;
     ids.push(id);
   }
+  if (!allValid) throw new Error("Artwork not validated");
   const dummyOrder={stripe_session_id:"cs_test_drdimg_v5_draft_smoke_20261222",poster_id:"greek-theogony",variant_id:"translucent",
     customer_email:"test@example.com",shipping_address:{name:"Sandbox Test",address:{line1:"1 Test Road",city:"Dublin",country:"IE",postal_code:"D01 TEST"}}};
   const id=await createSandboxSmokeDraft(dummyOrder,ids[0]);
