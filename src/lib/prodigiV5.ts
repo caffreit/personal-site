@@ -158,19 +158,31 @@ export async function verifyManagedArtworkBytes(assetId: string, expectedHash: s
   if (!/^[a-f0-9]{64}$/.test(expectedHash)) return false;
   const asset=await getManagedArtwork(assetId,request);
   if(asset.status!=="ready" || asset.mimeType!=="image/png" || typeof asset.url!=="string") return false;
-  const url=new URL(asset.url);
-  if(url.protocol!=="https:" || url.port || url.username || url.password || url.hash) return false;
-  const host=url.hostname;
-  const api=["api.prodigi.com","api.sandbox.prodigi.com"].includes(host);
-  // Pwinty is a Prodigi operating company; exact host returned by authenticated asset lookup.
-  const known=api || host.endsWith(".prodigi.com") || host==="live-services.pwinty.com" ||
-    host==="prodigi-v5-func-live.azurewebsites.net" ||
-    /^[a-z0-9]{3,24}\.blob\.core\.windows\.net$/.test(host) ||
-    /^(?:[a-z0-9][a-z0-9.-]*\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/.test(host) ||
-    host==="storage.googleapis.com" || host.endsWith(".storage.googleapis.com");
-  if(!known){console.log("prodigi_v5_artwork_download_host",/^[a-z0-9.-]{1,100}$/.test(host)?host:"unrecognized");return false;}
-  // Never send the account credential to a storage or delegated download host.
-  const response=await request(url.href,{headers:api?{"X-API-Key":sandboxV5Key()}:{},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(60000)});
+  let url=new URL(asset.url);
+  let response:Response|undefined;
+  for(let hop=0;hop<4;hop++){
+    if(url.protocol!=="https:" || url.port || url.username || url.password || url.hash) return false;
+    const host=url.hostname;
+    const api=["api.prodigi.com","api.sandbox.prodigi.com"].includes(host);
+    // Pwinty is a Prodigi operating company; exact host returned by authenticated asset lookup.
+    const known=api || host.endsWith(".prodigi.com") || host==="live-services.pwinty.com" ||
+      host==="prodigi-v5-func-live.azurewebsites.net" ||
+      /^[a-z0-9]{3,24}\.blob\.core\.windows\.net$/.test(host) ||
+      /^(?:[a-z0-9][a-z0-9.-]*\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/.test(host) ||
+      host==="storage.googleapis.com" || host.endsWith(".storage.googleapis.com");
+    if(!known){console.log("prodigi_v5_artwork_download_host",/^[a-z0-9.-]{1,100}$/.test(host)?host:"unrecognized");return false;}
+    // Redirects are inspected individually; credentials are never forwarded.
+    try{
+      response=await request(url.href,{headers:api&&hop===0?{"X-API-Key":sandboxV5Key()}:{},redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(60000)});
+    }catch(error){console.log("prodigi_v5_artwork_download_network",error instanceof Error?error.name:"unknown");return false;}
+    if(![301,302,303,307,308].includes(response.status))break;
+    const location=response.headers.get("location");
+    if(!location || hop===3)return false;
+    console.log("prodigi_v5_artwork_download_redirect",response.status);
+    await response.body?.cancel();
+    url=new URL(location,url);
+  }
+  if(!response)return false;
   if(!response.ok || !response.body){console.log("prodigi_v5_artwork_download_http",response.status);return false;}
   const hash=createHash("sha256"), reader=response.body.getReader();
   let size=0, head=Buffer.alloc(0);

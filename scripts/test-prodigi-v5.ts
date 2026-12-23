@@ -127,12 +127,13 @@ async function main() {
   const verifyMock:typeof fetch=async(url,init)=>{
     if(String(url).endsWith("/validate"))return Response.json(warning);
     if(String(url).endsWith("/assets/asset-greek"))return Response.json({data:{id:"asset-greek",status:"ready",mimeType:"image/png",url:"https://prodigiassets.blob.core.windows.net/test/image.png"}});
-    assert.equal(new Headers(init?.headers).has("X-API-Key"),false);assert.equal(init?.redirect,"error");
+    assert.equal(new Headers(init?.headers).has("X-API-Key"),false);assert.equal(init?.redirect,"manual");
     return new Response(png);
   };
   assert.equal(await validateManagedArtwork("asset-greek",verifyMock,hash),true);
   assert.equal(await validateManagedArtwork("asset-greek",verifyMock,"0".repeat(64)),false);
   assert.equal(await validateManagedArtwork("asset-greek",verifyMock),false);
+  assert.equal(await validateManagedArtwork("asset-greek",async(url,init)=>String(url).includes("blob.core.windows.net")?new Response(null,{status:302,headers:{location:"https://evil.example/asset"}}):verifyMock(url,init),hash),false);
   process.env.PRODIGI_V5_PROVISION_COMMIT="commit-test";
   process.env.VERCEL_GIT_COMMIT_SHA="commit-test";
   assert.equal(await createSandboxSmokeDraft(order,"asset-greek",async(url,init)=>{
