@@ -10,7 +10,7 @@ function database() {
 
 // Derive pending notifications from durable orders rather than relying on
 // successful execution of a second write inside either provider webhook.
-export async function enqueuePosterEmails() {
+export async function enqueuePosterEmails(sessionId?: string, onlyKind?: EmailKind) {
   const cutoff = process.env.POSTER_EMAIL_START_AT;
   if (!cutoff || !Number.isFinite(Date.parse(cutoff))) throw new Error("Email start time required");
   const sql = database();
@@ -33,6 +33,8 @@ export async function enqueuePosterEmails() {
     CROSS JOIN (VALUES ('confirmation'),('shipment')) AS kinds(kind)
     WHERE left(stripe_session_id,8) = 'cs_test_'
       AND created_at >= ${cutoff}::timestamptz
+      AND (${sessionId ?? null}::text IS NULL OR stripe_session_id = ${sessionId ?? null})
+      AND (${onlyKind ?? null}::text IS NULL OR kind = ${onlyKind ?? null})
       AND currency = 'eur'
       AND ((poster_id = 'greek-theogony' AND variant_id = 'translucent')
         OR (poster_id = 'transit-theogony' AND variant_id = 'ring'))
@@ -46,12 +48,14 @@ export async function enqueuePosterEmails() {
 // No caller or email transport is wired yet. Historical sandbox orders must
 // not be automatically sent to their original recipients during testing.
 
-export async function processPosterEmails() {
+export async function processPosterEmails(sessionId?: string, onlyKind?: EmailKind) {
   if (process.env.POSTER_ENABLE_EMAILS !== "true" || !process.env.POSTER_EMAIL_TEST_RECIPIENT || !process.env.RESEND_API_KEY) return {sent:0, review:0};
-  await enqueuePosterEmails();
+  await enqueuePosterEmails(sessionId, onlyKind);
   const sql = database();
   const rows = await sql`WITH next AS (
     SELECT stripe_session_id, kind FROM poster_emails WHERE status = 'pending'
+      AND (${sessionId ?? null}::text IS NULL OR stripe_session_id = ${sessionId ?? null})
+      AND (${onlyKind ?? null}::text IS NULL OR kind = ${onlyKind ?? null})
     ORDER BY created_at LIMIT 3 FOR UPDATE SKIP LOCKED
   ) UPDATE poster_emails e SET status = 'sending', updated_at = now()
     FROM next WHERE e.stripe_session_id = next.stripe_session_id AND e.kind = next.kind
