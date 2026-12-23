@@ -1,4 +1,4 @@
-import { prodigiCallbackOrderId, parseProdigiCallback } from "../src/lib/prodigiCallback";
+import { prodigiCallbackOrderId, prodigiCallbackOrderIds, parseProdigiCallback } from "../src/lib/prodigiCallback";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { buildV5Request, createProdigiV5Submit, createSandboxSmokeDraft, getManagedArtwork, ingestManagedArtwork, probeV5Sandbox,
@@ -10,6 +10,8 @@ async function main() {
   assert.equal(prodigiCallbackOrderId(event),"ord_123456");
   assert.equal(prodigiCallbackOrderId({...event,subject:"ord_123456"}),"ord_123456");
   assert.equal(prodigiCallbackOrderId({...event,subject:"ord_123457"}),null);
+  assert.deepEqual(prodigiCallbackOrderIds({...event,subject:"ord_123457"}),["ord_123456","ord_123457"]);
+  assert.deepEqual(prodigiCallbackOrderIds({...event,subject:"bad"}),[]);
   assert.equal(prodigiCallbackOrderId({...event,data:{id:"ord_123456"}}),"ord_123456");
   assert.equal(prodigiCallbackOrderId({...event,data:{order:{id:"ord_123456"},id:"ord_999"}}),null);
   assert.equal(prodigiCallbackOrderId({...event,data:{order:{id:123456}}}),null);

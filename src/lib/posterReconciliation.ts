@@ -66,3 +66,17 @@ export async function syncProviderOrder(id: string) {
   if (!changed.length) throw new Error("Concurrent update; retry");
   return "updated";
 }
+
+ // Authenticated callbacks can carry distinct v4/v5 order IDs. Resolve only
+ // one existing sandbox mapping, then fetch and verify the provider identity.
+export async function syncProviderOrderCandidates(ids: string[]) {
+  if(ids.length<1||ids.length>2||ids.some(id=>!/^ord_\d{1,30}$/.test(id)))throw new Error("Invalid candidates");
+  const sql=database();
+  const rows=await sql`SELECT prodigi_order_id,stripe_session_id FROM poster_orders
+    WHERE prodigi_order_id IN (${ids[0]},${ids[1]??ids[0]}) AND left(stripe_session_id,8)='cs_test_' LIMIT 2`;
+  if(!rows.length)return {outcome:"ignored",orderId:null,sessionId:undefined};
+  if(rows.length!==1)throw new Error("Ambiguous callback order");
+  const row=rows[0];
+  const outcome=await syncProviderOrder(row.prodigi_order_id);
+  return {outcome,orderId:row.prodigi_order_id,sessionId:row.stripe_session_id as string};
+}

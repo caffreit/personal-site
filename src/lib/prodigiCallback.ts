@@ -15,16 +15,23 @@ export function parseProdigiCallback(raw:string):unknown {
     return value;
   });
 }
-export function prodigiCallbackOrderId(event: unknown): string | null {
-  if(!event || typeof event!=="object")return null;
+export function prodigiCallbackOrderIds(event: unknown): string[] {
+  if(!event || typeof event!=="object")return [];
   const e=event as {specversion?:unknown;type?:unknown;subject?:unknown;data?:{order?:{id?:unknown};id?:unknown}};
-  if(e.specversion!=="1.0"||typeof e.type!=="string"||!e.type.startsWith("com.prodigi.order."))return null;
+  if(e.specversion!=="1.0"||typeof e.type!=="string"||!e.type.startsWith("com.prodigi.order."))return [];
   const nested=e.data?.order?.id, flat=e.data?.id;
   const id=normalize(nested??flat);
-  if(!id)return null;
-  if(nested!==undefined&&flat!==undefined&&normalize(nested)!==normalize(flat))return null;
-  if(e.subject!==undefined&&normalize(e.subject)!==id)return null;
-  return id;
+  if(!id)return [];
+  if(nested!==undefined&&flat!==undefined&&normalize(nested)!==normalize(flat))return [];
+  const subject=normalize(e.subject);
+  if(e.subject!==undefined&&!subject)return [];
+  // The actual v5 callbacks contain two distinct prefixed IDs. Treat both as
+  // candidates; the handler must resolve exactly one linked, verified order.
+  return subject&&subject!==id?[id,subject]:[id];
+}
+export function prodigiCallbackOrderId(event: unknown): string | null {
+  const ids=prodigiCallbackOrderIds(event);
+  return ids.length===1?ids[0]:null;
 }
 export function describeProdigiCallback(event:unknown){
   const e=event as {specversion?:unknown;type?:unknown;subject?:unknown;data?:{order?:{id?:unknown};id?:unknown}}|null;

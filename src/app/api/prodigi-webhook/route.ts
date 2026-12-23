@@ -1,7 +1,7 @@
 import { processPosterEmails } from "@/lib/posterEmailQueue";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { syncProviderOrder } from "@/lib/posterReconciliation";
-import { prodigiCallbackOrderId, describeProdigiCallback, parseProdigiCallback } from "@/lib/prodigiCallback";
+import { syncProviderOrderCandidates } from "@/lib/posterReconciliation";
+import { prodigiCallbackOrderIds, describeProdigiCallback, parseProdigiCallback } from "@/lib/prodigiCallback";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -20,13 +20,13 @@ export async function POST(request: Request) {
     if (raw.length > 262144) return new Response("Too large",{status:413,headers});
     let event;
     try { event = parseProdigiCallback(raw); } catch { return new Response("Invalid JSON",{status:400,headers}); }
-    const id = prodigiCallbackOrderId(event);
-    if (!id)
+    const ids = prodigiCallbackOrderIds(event);
+    if (!ids.length)
       { console.warn("prodigi_webhook_invalid_event", JSON.stringify(describeProdigiCallback(event))); return new Response("Invalid event",{status:400,headers}); }
     // Event body is never used as authoritative order state.
-    const outcome = await syncProviderOrder(id);
-    console.info("prodigi_webhook_processed", { outcome, orderId: id });
-    if (outcome === "updated") { try { await processPosterEmails(); } catch { console.error("poster_email_worker_failed"); } }
+    const {outcome,orderId,sessionId} = await syncProviderOrderCandidates(ids);
+    console.info("prodigi_webhook_processed", { outcome, orderId, candidateCount:ids.length });
+    if (outcome === "updated" && sessionId) { try { await processPosterEmails(sessionId,"shipment"); } catch { console.error("poster_email_worker_failed"); } }
     return new Response(null,{status:204,headers});
   } catch { console.error("prodigi_webhook_processing_failed"); return new Response("Retry later",{status:503,headers}); }
 }
