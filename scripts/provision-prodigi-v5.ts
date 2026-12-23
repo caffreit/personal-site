@@ -15,7 +15,7 @@ async function main() {
   console.log("prodigi_v5_provision_stage", "list_assets");
   const assets = await listManagedArtwork();
   if (!Array.isArray(assets) || assets.length >= 100) throw new Error("Review existing assets before provisioning");
-  const ids:string[]=[];
+  const ids:string[]=[]; const hashes:string[]=[];
   let allValid=true;
   for (const master of masters) {
     const bytes=await readFile(master.path);
@@ -42,8 +42,8 @@ async function main() {
           widthPx:safeNumber(d?.widthPx),heightPx:safeNumber(d?.heightPx),width:safeNumber(d?.width),height:safeNumber(d?.height),
           rootWidth:safeNumber(asset.width),rootHeight:safeNumber(asset.height),sizeBytes:safeNumber(asset.sizeBytes),
           keys:Object.keys(asset).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k)),dimensionsKeys:d&&typeof d==="object"?Object.keys(d).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k)):[]}));
-        const compatible=await validateManagedArtwork(id);
-        if (d?.widthPx===width && d?.heightPx===height && compatible) {valid=true;break;}
+        const compatible=await validateManagedArtwork(id,fetch,hash);
+        if (compatible) {valid=true;break;}
       } catch(error) {
         const message=error instanceof Error?error.message:"";
         console.log("prodigi_v5_validation_request_failed",/^Prodigi v5 HTTP [0-9]{3}$/.test(message)?message:"request_or_shape_failed");
@@ -52,12 +52,12 @@ async function main() {
     }
     console.log("prodigi_v5_artwork_validation",JSON.stringify({variant:master.variant,id,valid}));
     if (!valid) allValid=false;
-    ids.push(id);
+    ids.push(id); hashes.push(hash); if(valid)console.log("prodigi_v5_verified_master",JSON.stringify({variant:master.variant,id,sha256:hash}));
   }
   if (!allValid) {console.log("prodigi_v5_provision_blocked","Artwork not validated; no draft created");return;}
   const dummyOrder={stripe_session_id:"cs_test_drdimg_v5_draft_smoke_20261222",poster_id:"greek-theogony",variant_id:"translucent",
     customer_email:"test@example.com",shipping_address:{name:"Sandbox Test",address:{line1:"1 Test Road",city:"Dublin",country:"IE",postal_code:"D01 TEST"}}};
-  const id=await createSandboxSmokeDraft(dummyOrder,ids[0]);
+  const id=await createSandboxSmokeDraft(dummyOrder,ids[0],fetch,hashes[0]);
   console.log("prodigi_v5_draft_smoke",JSON.stringify({id,status:"draft",submitted:false}));
 }
 main().catch(error=>{

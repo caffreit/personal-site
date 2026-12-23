@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { SubmitPoster } from "./posterFulfilment";
 import { buildProdigiRequest, orderKey } from "./prodigiOrders";
 
@@ -43,10 +44,10 @@ export async function listManagedArtwork(request: typeof fetch = fetch) {
 
 // A draft-only smoke test exercises the same payload and idempotency contract
 // without submission or personal customer details. Explicit build opt-in only.
-export async function createSandboxSmokeDraft(order: Order, assetId: string, request: typeof fetch = fetch) {
+export async function createSandboxSmokeDraft(order: Order, assetId: string, request: typeof fetch = fetch, expectedHash?: string) {
   if (!process.env.PRODIGI_V5_PROVISION_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA !== process.env.PRODIGI_V5_PROVISION_COMMIT)
     throw new Error("Smoke draft disabled");
-  if (!await validateManagedArtwork(assetId, request)) throw new Error("Artwork validation failed");
+  if (!await validateManagedArtwork(assetId, request, expectedHash)) throw new Error("Artwork validation failed");
   const body = {...buildV5Request(order,assetId),submit:false};
   const init = json(body);
   const draft = await data(await call("/orders",request,{...init,headers:{...init.headers as Record<string,string>,"Idempotency-Key":orderKey(order.stripe_session_id)}}));
@@ -152,7 +153,44 @@ export async function uploadManagedArtwork(file: Blob, filename: string, request
   throw new Error("Artwork uploaded but asset not yet visible");
 }
 
-export async function validateManagedArtwork(assetId: string, request: typeof fetch = fetch) {
+// Independently prove the provider's stored bytes match the original A2 master.
+export async function verifyManagedArtworkBytes(assetId: string, expectedHash: string, request: typeof fetch = fetch) {
+  if (!/^[a-f0-9]{64}$/.test(expectedHash)) return false;
+  const asset=await getManagedArtwork(assetId,request);
+  if(asset.status!=="ready" || asset.mimeType!=="image/png" || typeof asset.url!=="string") return false;
+  const url=new URL(asset.url);
+  if(url.protocol!=="https:" || url.port || url.username || url.password || url.hash) return false;
+  const host=url.hostname;
+  const api=["api.prodigi.com","api.sandbox.prodigi.com"].includes(host);
+  const known=api || host.endsWith(".prodigi.com") ||
+    host==="prodigi-v5-func-live.azurewebsites.net" ||
+    /^[a-z0-9]{3,24}\.blob\.core\.windows\.net$/.test(host) ||
+    /^(?:[a-z0-9][a-z0-9.-]*\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/.test(host) ||
+    host==="storage.googleapis.com" || host.endsWith(".storage.googleapis.com");
+  if(!known){console.log("prodigi_v5_artwork_download_host",/^[a-z0-9.-]{1,100}$/.test(host)?host:"unrecognized");return false;}
+  // Never send the account credential to a storage or delegated download host.
+  const response=await request(url.href,{headers:api?{"X-API-Key":sandboxV5Key()}:{},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(60000)});
+  if(!response.ok || !response.body){console.log("prodigi_v5_artwork_download_http",response.status);return false;}
+  const hash=createHash("sha256"), reader=response.body.getReader();
+  let size=0, head=Buffer.alloc(0);
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>100_000_000){await reader.cancel();return false;}
+      if(head.length<24)head=Buffer.concat([head,Buffer.from(value.subarray(0,24-head.length))]);
+      hash.update(value);
+    }
+  }finally{reader.releaseLock();}
+  if(head.length<24 || head.subarray(0,8).toString("hex")!=="89504e470d0a1a0a" || head.toString("ascii",12,16)!=="IHDR")return false;
+  const [short,long]=[head.readUInt32BE(16),head.readUInt32BE(20)].sort((a,b)=>a-b);
+  const matched=hash.digest("hex")===expectedHash && Math.abs(short-4961)<=10 && Math.abs(long-7016)<=10;
+  console.log("prodigi_v5_artwork_byte_match",JSON.stringify({matched,width:head.readUInt32BE(16),height:head.readUInt32BE(20),size}));
+  return matched;
+}
+
+export async function validateManagedArtwork(assetId: string, request: typeof fetch = fetch, expectedHash?: string) {
   if (!validId(assetId)) throw new Error("Invalid asset ID");
   const result = await data(await call("/assets/" + encodeURIComponent(assetId) + "/validate", request,
     json({catalogueVariantId:SKU,printArea:PRINT_AREA})));
@@ -161,10 +199,17 @@ export async function validateManagedArtwork(assetId: string, request: typeof fe
     const safeText=(v:unknown)=>typeof v==="string" && /^[a-zA-Z0-9_-]{1,60}$/.test(v)?v:null;
     const safeMessage=(v:unknown)=>typeof v==="string"?v.replace(/https?:\/\/\S+/gi,"[url]").replace(/(?:sandbox_|live_|test_)[^\s]+/gi,"[redacted]").replace(/[A-Za-z0-9_=-]{24,}/g,"[redacted]").replace(/[\r\n]/g," ").slice(0,200):null;
     console.log("prodigi_v5_validation_shape",JSON.stringify({valid:typeof result.valid==="boolean"?result.valid:null,
-      status:safeText(result.status),issues:Array.isArray(result.issues)?result.issues.map((i:Record<string,unknown>)=>({code:safeText(i?.code),severity:safeText(i?.severity),message:safeMessage(i?.message),field:safeText(i?.field),keys:Object.keys(i).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k))})):result.issues===null?"null":"absent",
+      status:safeText(result.status),issues:Array.isArray(result.issues)?result.issues.map((i:Record<string,unknown>)=>({code:safeText(i?.code),severity:safeText(i?.severity),message:safeMessage(i?.message),field:safeText(i?.field),printArea:safeText(i?.printArea),keys:Object.keys(i).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k))})):result.issues===null?"null":"absent",
       keys:Object.keys(result).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k))}));
   }
-  return result.valid === true && result.status === "valid" && Array.isArray(result.issues) && result.issues.length === 0;
+  if (result.valid === true && result.status === "valid" && Array.isArray(result.issues) && result.issues.length === 0) return true;
+  // Only this observed resolution-metadata warning can be independently resolved.
+  // Never ignore actual format, aspect ratio, resolution or other warnings.
+  const issue=Array.isArray(result.issues)&&result.issues.length===1?result.issues[0]:null;
+  if(result.valid!==true || result.status!=="warning" || issue?.code!=="invalid_format" ||
+     issue.severity!=="warning" || issue.printArea!==PRINT_AREA ||
+     issue.message!=="The asset's pixel dimensions are not available, so print resolution cannot be verified." || !expectedHash) return false;
+  return verifyManagedArtworkBytes(assetId,expectedHash,request);
 }
 
 export function configuredAsset(order: Order) {
@@ -195,7 +240,8 @@ export function createProdigiV5Submit(request: typeof fetch = fetch): SubmitPost
     let body;
     try {
       body = buildV5Request(order,assetId);
-      if (!await validateManagedArtwork(assetId,request)) return {kind:"rejected"};
+      const expectedHash=order.poster_id==="greek-theogony"?process.env.PRODIGI_V5_HASH_GREEK_THEOGONY:process.env.PRODIGI_V5_HASH_TRANSIT_THEOGONY;
+      if (!await validateManagedArtwork(assetId,request,expectedHash)) return {kind:"rejected"};
     } catch { return {kind:"rejected"}; } // no order request was made
     try {
       const init = json(body);

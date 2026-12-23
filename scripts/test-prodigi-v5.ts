@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { buildV5Request, createProdigiV5Submit, createSandboxSmokeDraft, getManagedArtwork, ingestManagedArtwork, probeV5Sandbox,
   readV5Order, sandboxV5Key, uploadManagedArtwork, validateManagedArtwork } from "../src/lib/prodigiV5";
@@ -120,6 +121,18 @@ async function main() {
     return Response.json({uploadUrl:"https://evil.example/v5/assets/uploads/token"});
   }));
   assert.equal(unsafePut,false);
+  const png=Buffer.alloc(24);Buffer.from("89504e470d0a1a0a","hex").copy(png);png.write("IHDR",12);png.writeUInt32BE(4961,16);png.writeUInt32BE(7016,20);
+  const hash=createHash("sha256").update(png).digest("hex");
+  const warning={data:{valid:true,status:"warning",issues:[{code:"invalid_format",printArea:"default",severity:"warning",message:"The asset's pixel dimensions are not available, so print resolution cannot be verified."}]}};
+  const verifyMock:typeof fetch=async(url,init)=>{
+    if(String(url).endsWith("/validate"))return Response.json(warning);
+    if(String(url).endsWith("/assets/asset-greek"))return Response.json({data:{id:"asset-greek",status:"ready",mimeType:"image/png",url:"https://prodigiassets.blob.core.windows.net/test/image.png"}});
+    assert.equal(new Headers(init?.headers).has("X-API-Key"),false);assert.equal(init?.redirect,"error");
+    return new Response(png);
+  };
+  assert.equal(await validateManagedArtwork("asset-greek",verifyMock,hash),true);
+  assert.equal(await validateManagedArtwork("asset-greek",verifyMock,"0".repeat(64)),false);
+  assert.equal(await validateManagedArtwork("asset-greek",verifyMock),false);
   process.env.PRODIGI_V5_PROVISION_COMMIT="commit-test";
   process.env.VERCEL_GIT_COMMIT_SHA="commit-test";
   assert.equal(await createSandboxSmokeDraft(order,"asset-greek",async(url,init)=>{
