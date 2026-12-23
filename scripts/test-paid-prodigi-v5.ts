@@ -1,8 +1,8 @@
 import { neon } from "@neondatabase/serverless";
 import { fulfilPaidPoster } from "../src/lib/posterFulfilment";
 import { buildV5Request, configuredAsset, createProdigiV5Submit, readV5Order, validateManagedArtwork, sandboxV5Key } from "../src/lib/prodigiV5";
-import { orderKey } from "../src/lib/prodigiOrders";
-import { syncProviderOrder } from "../src/lib/posterReconciliation";
+import { orderKey, readProdigiOrder } from "../src/lib/prodigiOrders";
+import { syncProviderOrder, attachVerifiedProviderOrder } from "../src/lib/posterReconciliation";
 import { processPosterEmails } from "../src/lib/posterEmailQueue";
 import { STRIPE_API_VERSION } from "../src/lib/stripePosterCheckout";
 
@@ -38,7 +38,35 @@ async function main(){
   process.env.PRODIGI_ENABLE_V5_SANDBOX="true";
   // A test email is sent only to the owner's already-configured test inbox.
   if(process.env.POSTER_EMAIL_TEST_RECIPIENT?.toLowerCase()!=="ivan.caffrey@gmail.com")throw new Error("test_recipient_mismatch");
-  if(row.status==="paid" && !row.prodigi_order_id){
+  const recovery=process.env.PRODIGI_V5_E2E_PROVIDER_ID;
+  if(recovery && !row.prodigi_order_id){
+    if(!/^ord_\d+$/.test(recovery) || row.status!=="needs_reconciliation")throw new Error("recovery_guard");
+    const id=recovery.slice(4);
+    const response=await fetch("https://api.prodigi.com/v5/orders/"+id,{headers:{"X-API-Key":sandboxV5Key()},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)});
+    if(!response.ok){report("recovery_http",{status:response.status});return;}
+    const raw=(await response.json()).data;
+    const safeKeys=(value:unknown)=>value&&typeof value==="object"?Object.keys(value).filter(k=>/^[a-zA-Z_]{1,40}$/.test(k)):[];
+    const expected=buildV5Request({stripe_session_id:sessionId,poster_id:row.poster_id,variant_id:row.variant_id,customer_email:row.customer_email,shipping_address:row.shipping_address},configuredAsset(row as Parameters<typeof configuredAsset>[0])??"");
+    const items=Array.isArray(raw?.items)?raw.items:[];
+    const item=items[0],assets=Array.isArray(item?.assets)?item.assets:[];
+    const recipient=raw?.recipient;
+    const addr=recipient?.address;
+    const expectedAddr=expected.recipient.address;
+    const merchantMatches=raw?.merchantReference===sessionId;
+    const metadataMatches=raw?.metadata?.posterOrderKey===orderKey(sessionId);
+    const assetMatches=items.length===1 && item?.sku===expected.items[0].sku && item?.quantity===1 && assets.length===1 && assets[0]?.assetId===expected.items[0].assets[0].assetId;
+    const recipientMatches=recipient?.name===expected.recipient.name && recipient?.email===expected.recipient.email &&
+      addr?.line1===expectedAddr.line1 && addr?.townOrCity===expectedAddr.townOrCity && addr?.postalOrZipCode===expectedAddr.postalOrZipCode && addr?.countryCode===expectedAddr.countryCode;
+    report("recovery_shape",{idMatches:raw?.id===id,merchantMatches,metadataMatches,assetMatches,recipientMatches,
+      status:typeof raw?.status==="string"&&/^[a-z_]{1,40}$/.test(raw.status)?raw.status:null,
+      keys:safeKeys(raw),metadataKeys:safeKeys(raw?.metadata),itemKeys:safeKeys(item),assetKeys:safeKeys(assets[0]),recipientKeys:safeKeys(recipient),addressKeys:safeKeys(addr),
+      shipmentKeys:safeKeys(raw?.shipments?.[0]),shipments:Array.isArray(raw?.shipments)?raw.shipments.length:null});
+    let v4Matches=false;
+    try{const v4=await readProdigiOrder(recovery);v4Matches=v4.merchantReference===sessionId && v4.idempotencyKey===orderKey(sessionId);report("recovery_v4",{identityMatch:v4Matches,status:v4.status,tracking:Boolean(v4.trackingUrl)});}catch{report("recovery_v4",{identityMatch:false});}
+    if(raw?.id!==id || !merchantMatches || (!metadataMatches&&!v4Matches)){report("recovery_blocked",{reason:"provider_identity_unverified"});return;}
+    const attached=await attachVerifiedProviderOrder(sessionId,recovery);
+    report("recovery_attached",{attached,id:recovery});
+  }else if(!recovery&&row.status==="paid" && !row.prodigi_order_id){
     const order={stripe_session_id:sessionId,poster_id:row.poster_id,variant_id:row.variant_id,customer_email:row.customer_email,shipping_address:row.shipping_address};
     const asset=configuredAsset(order);
     const hash=order.poster_id==="greek-theogony"?process.env.PRODIGI_V5_HASH_GREEK_THEOGONY:process.env.PRODIGI_V5_HASH_TRANSIT_THEOGONY;
@@ -88,5 +116,5 @@ async function main(){
 }
 main().catch(error=>{
   const message=error instanceof Error?error.message:"";
-  report("blocked",{reason:/^(session_configuration|sandbox_configuration|stripe_not_paid|order_missing|stripe_database_mismatch|test_recipient_mismatch|asset_configuration|artwork_not_verified|invalid_provider_id)$/.test(message)?message:"request_or_configuration_failed"});
+  report("blocked",{reason:/^(session_configuration|sandbox_configuration|stripe_not_paid|order_missing|stripe_database_mismatch|test_recipient_mismatch|asset_configuration|artwork_not_verified|invalid_provider_id|recovery_guard)$/.test(message)?message:"request_or_configuration_failed"});
 });
