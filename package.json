@@ -9,10 +9,16 @@
     "lint": "eslint",
     "generate:albums": "tsx scripts/generate-albums.ts",
     "generate:photo-meta": "tsx scripts/generate-photo-meta.ts",
-    "generate:poster-previews": "node --import tsx scripts/generate-poster-previews.ts"
+    "generate:poster-previews": "node --import tsx scripts/generate-poster-previews.ts",
+    "test:prodigi": "tsx scripts/test-prodigi-orders.ts",
+    "postbuild": "tsx scripts/probe-prodigi-v5.ts",
+    "test:prodigi:v5": "tsx scripts/test-prodigi-v5.ts",
+    "prodigi:v5": "tsx scripts/manage-prodigi-v5.ts",
+    "prebuild": "tsx scripts/provision-prodigi-v5.ts && tsx scripts/test-paid-prodigi-v5.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@neondatabase/serverless": "^1.0.2",
     "@vercel/analytics": "^1.6.1",
     "@vercel/speed-insights": "^1.3.1",
     "clsx": "^2.1.1",
@@ -38,10 +44,10 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.0.7",
+    "eslint-config-next": "^16.5.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4",
     "tsx": "^4.20.6",
-    "typescript": "^5",
-    "sharp": "^0.34.5"
+    "typescript": "^5"
   }
 }
