@@ -102,6 +102,18 @@ async function main() {
       return Response.json({data:[{id:"asset-greek",name:"art.png",sizeBytes:4}]});
     }),"asset-greek");
   }
+  let functionPuts=0;
+  assert.equal(await uploadManagedArtwork(file,"art.png",async(url,init)=>{
+    if(init?.method==="POST")return Response.json({uploadUrl:"https://prodigi-v5-func-live.azurewebsites.net/api/v5/assets/uploads/token"});
+    assert.equal(url,"https://prodigi-v5-func-live.azurewebsites.net/api/v5/assets/uploads/token");
+    assert.equal(init?.redirect,"error");
+    const headers=new Headers(init?.headers);
+    assert.equal(headers.get("Content-Type"),"application/octet-stream");
+    if(++functionPuts===1){assert.equal(headers.has("X-API-Key"),false);return new Response(null,{status:401});}
+    assert.equal(headers.get("X-API-Key"),"sandbox_test_mock");
+    return Response.json({data:{id:"asset-greek"}},{status:201});
+  }),"asset-greek");
+  assert.equal(functionPuts,2);
   let unsafePut=false;
   await assert.rejects(uploadManagedArtwork(file,"art.png",async(_url,init)=>{
     if(init?.method==="PUT")unsafePut=true;

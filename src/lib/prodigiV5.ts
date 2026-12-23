@@ -91,24 +91,35 @@ export async function uploadManagedArtwork(file: Blob, filename: string, request
   const direct=["api.prodigi.com","api.sandbox.prodigi.com"].includes(host) &&
     /^\/v5\/assets\/uploads\/[^/]+$/.test(url.pathname);
   const firstParty=host.endsWith(".prodigi.com") || host==="prodigi.com";
+  // Exact delegated Azure Functions host observed from the authenticated Prodigi API.
+  // The shared artwork service has a live hostname; sandbox orders remain separately gated.
+  const prodigiFunction=host==="prodigi-v5-func-live.azurewebsites.net" && url.pathname.startsWith("/api/");
   const azure=/^[a-z0-9]{3,24}\.blob\.core\.windows\.net$/.test(host) &&
     q.has("sig") && q.has("se") && q.has("sp") && /[cw]/.test(q.get("sp") ?? "");
   const s3=/^(?:[a-z0-9][a-z0-9.-]*\.)?s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/.test(host) &&
     q.has("X-Amz-Signature") && q.has("X-Amz-Credential") && q.has("X-Amz-Expires");
   const gcs=(host==="storage.googleapis.com" || host.endsWith(".storage.googleapis.com")) &&
     q.has("X-Goog-Signature") && q.has("X-Goog-Credential") && q.has("X-Goog-Expires");
-  if (!(direct || firstParty || azure || s3 || gcs)) {
+  if (!(direct || firstParty || prodigiFunction || azure || s3 || gcs)) {
     // Domain only, no path, query values, signed tokens, or response body in logs.
     const domain=host.split(".").slice(-3).join(".");
     const safeDomain=/^[a-z0-9.-]{1,80}$/.test(domain)?domain:"unrecognized";
     throw new Error("Unverified upload host: "+safeDomain);
   }
-  const headers:Record<string,string>={"Content-Type":direct?"application/octet-stream":file.type};
+  const headers:Record<string,string>={"Content-Type":(direct||prodigiFunction)?"application/octet-stream":file.type};
   if (direct) headers["X-API-Key"]=sandboxV5Key();
   if (azure) headers["x-ms-blob-type"]="BlockBlob";
-  console.log("prodigi_v5_upload_transport",direct?"prodigi-api":firstParty?"prodigi-delegated":azure?"azure-sas":s3?"s3-presigned":"gcs-signed");
-  const response=await request(url.href,{method:"PUT",headers,body:file,redirect:"error",cache:"no-store",
-    signal:AbortSignal.timeout(120000)});
+  console.log("prodigi_v5_upload_transport",direct?"prodigi-api":firstParty?"prodigi-delegated":prodigiFunction?"prodigi-azure-function":azure?"azure-sas":s3?"s3-presigned":"gcs-signed");
+  const put=(uploadHeaders:Record<string,string>)=>request(url.href,{method:"PUT",headers:uploadHeaders,body:file,
+    redirect:"error",cache:"no-store",signal:AbortSignal.timeout(120000)});
+  let response=await put(headers);
+  // Only for the exact provider-delegated function host and only after an
+  // explicit authentication rejection. Prodigi documents its API key on PUT.
+  // Never send the key to presigned cloud storage or arbitrary Azure Functions.
+  if(prodigiFunction && (response.status===401 || response.status===403)){
+    console.log("prodigi_v5_upload_auth_retry",response.status);
+    response=await put({...headers,"X-API-Key":sandboxV5Key()});
+  }
   if (!response.ok) throw new Error("Artwork PUT HTTP "+response.status);
   console.log("prodigi_v5_upload_http",response.status);
   // A signed object-store PUT normally returns an empty body. The asset must
@@ -118,7 +129,7 @@ export async function uploadManagedArtwork(file: Blob, filename: string, request
   if (response.headers.get("content-type")?.includes("application/json")) {
     try {uploaded=await response.json();} catch { /* empty JSON response */ }
   }
-  if (direct && validId(uploaded?.data?.id)) return uploaded.data.id as string;
+  if ((direct||prodigiFunction) && validId(uploaded?.data?.id)) return uploaded.data.id as string;
   // A first-party delegated endpoint may return a resource ID too, but verify
   // it in the authenticated account and require the expected filename/size.
   const hintedId=uploaded?.data?.id ?? result.data?.id;
