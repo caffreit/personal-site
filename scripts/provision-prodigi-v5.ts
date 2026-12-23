@@ -38,7 +38,7 @@ async function main() {
         const d=asset.dimensions;
         const safeNumber=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v:null;
         const safeStatus=typeof asset.status==="string"&&/^[a-zA-Z0-9_-]{1,60}$/.test(asset.status)?asset.status:null;
-        console.log("prodigi_v5_asset_shape",JSON.stringify({variant:master.variant,attempt:i,status:safeStatus,
+        console.log("prodigi_v5_asset_shape",JSON.stringify({variant:master.variant,attempt:i,status:safeStatus,mimeType:typeof asset.mimeType==="string"&&/^[a-z]+\/[a-z0-9.+-]{1,64}$/.test(asset.mimeType)?asset.mimeType:null,
           widthPx:safeNumber(d?.widthPx),heightPx:safeNumber(d?.heightPx),width:safeNumber(d?.width),height:safeNumber(d?.height),
           rootWidth:safeNumber(asset.width),rootHeight:safeNumber(asset.height),sizeBytes:safeNumber(asset.sizeBytes),
           keys:Object.keys(asset).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k)),dimensionsKeys:d&&typeof d==="object"?Object.keys(d).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k)):[]}));
@@ -54,7 +54,7 @@ async function main() {
     if (!valid) allValid=false;
     ids.push(id);
   }
-  if (!allValid) throw new Error("Artwork not validated");
+  if (!allValid) {console.log("prodigi_v5_provision_blocked","Artwork not validated; no draft created");return;}
   const dummyOrder={stripe_session_id:"cs_test_drdimg_v5_draft_smoke_20261222",poster_id:"greek-theogony",variant_id:"translucent",
     customer_email:"test@example.com",shipping_address:{name:"Sandbox Test",address:{line1:"1 Test Road",city:"Dublin",country:"IE",postal_code:"D01 TEST"}}};
   const id=await createSandboxSmokeDraft(dummyOrder,ids[0]);

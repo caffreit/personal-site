@@ -159,8 +159,9 @@ export async function validateManagedArtwork(assetId: string, request: typeof fe
   // Warnings, missing fields and unknown statuses are not approved.
   if(process.env.PRODIGI_V5_PROVISION_COMMIT===process.env.VERCEL_GIT_COMMIT_SHA && process.env.PRODIGI_V5_PROVISION_COMMIT){
     const safeText=(v:unknown)=>typeof v==="string" && /^[a-zA-Z0-9_-]{1,60}$/.test(v)?v:null;
+    const safeMessage=(v:unknown)=>typeof v==="string"?v.replace(/https?:\/\/\S+/gi,"[url]").replace(/(?:sandbox_|live_|test_)[^\s]+/gi,"[redacted]").replace(/[A-Za-z0-9_=-]{24,}/g,"[redacted]").replace(/[\r\n]/g," ").slice(0,200):null;
     console.log("prodigi_v5_validation_shape",JSON.stringify({valid:typeof result.valid==="boolean"?result.valid:null,
-      status:safeText(result.status),issues:Array.isArray(result.issues)?result.issues.map((i:Record<string,unknown>)=>({code:safeText(i?.code),severity:safeText(i?.severity)})):result.issues===null?"null":"absent",
+      status:safeText(result.status),issues:Array.isArray(result.issues)?result.issues.map((i:Record<string,unknown>)=>({code:safeText(i?.code),severity:safeText(i?.severity),message:safeMessage(i?.message),field:safeText(i?.field),keys:Object.keys(i).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k))})):result.issues===null?"null":"absent",
       keys:Object.keys(result).filter(k=>/^[a-zA-Z0-9_-]{1,40}$/.test(k))}));
   }
   return result.valid === true && result.status === "valid" && Array.isArray(result.issues) && result.issues.length === 0;
