@@ -1,7 +1,7 @@
 import type { PaidPosterSession } from "./posterOrders";
 // Temporary, fail-closed allowlist for a single preview checkout test.
 // Do not automatically fulfil historical or unrelated sandbox purchases.
-export function isAuthorizedSandboxPosterTest(session: PaidPosterSession, env: NodeJS.ProcessEnv=process.env) {
+export function isAuthorizedSandboxPosterTest(session: PaidPosterSession, env: Record<string,string|undefined>=process.env) {
   const cutoff=Date.parse(env.PRODIGI_SANDBOX_TEST_START_AT??"");
   const email=env.POSTER_EMAIL_TEST_RECIPIENT?.trim().toLowerCase();
   return env.VERCEL_ENV==="preview" && env.PRODIGI_ENABLE_V5_SANDBOX==="true" &&
