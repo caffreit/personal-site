@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Austere Urban & Gothic — Design System Demos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Barlow+Condensed:wght@500;600&family=Big+Shoulders+Display:wght@700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: transparent;
+    padding: 0;
+    margin: 0;
+  }
+
+  .workbench {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color: var(--foreground, #eae6df);
+  }
+
+  /* ── Top Controls (uses host theme vars) ── */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--card, rgba(255,255,255,0.04));
+    border: 1px solid var(--border, rgba(255,255,255,0.12));
+    border-radius: var(--radius, 8px);
+  }
+
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .bar-label {
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted-foreground, #999);
+    margin-right: 4px;
+  }
+
+  .ctrl-btn {
+    appearance: none;
+    border: 1px solid var(--border, rgba(255,255,255,0.16));
+    background: transparent;
+    color: var(--foreground, #eae6df);
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 5px 10px;
+    border-radius: calc(var(--radius, 8px) - 2px);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+
+  .ctrl-btn:hover {
+    border-color: var(--foreground, #eae6df);
+  }
+
+  .ctrl-btn.active {
+    background: var(--foreground, #eae6df);
+    color: var(--background, #0a0a0b);
+    border-color: var(--foreground, #eae6df);
+    font-weight: 500;
+  }
+
+  /* ── Demo Section Shell ── */
+  .demo-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .demo-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 0 2px;
+  }
+
+  .demo-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .demo-num {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--muted-foreground, #888);
+  }
+
+  .demo-name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--foreground, #eae6df);
+  }
+
+  .demo-sub {
+    font-family: var(--font-mono, monospace);
+    font-size: 10.5px;
+    color: var(--muted-foreground, #888);
+  }
+
+  /* ── Specimen Stage (Scoped Dark Gothic vs Light Concrete) ── */
+  .stage {
+    position: relative;
+    overflow: hidden;
+    padding: 16px;
+    border-radius: var(--radius, 8px);
+    transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+
+    /* Dark Mode: Gothic / Wet Asphalt / Darkroom */
+    --s-bg: #0A0A0B;
+    --s-surface: #121214;
+    --s-surface-2: #18171A;
+    --s-ink: #EAE6DF;
+    --s-muted: rgba(234, 230, 223, 0.56);
+    --s-body: rgba(234, 230, 223, 0.78);
+    --s-rule: rgba(234, 230, 223, 0.14);
+    --s-rule-strong: rgba(234, 230, 223, 0.34);
+    --s-emerald: #19784C;
+    --s-emerald-glow: rgba(16, 128, 76, 0.72);
+    --s-garnet: #C84461;
+    --s-garnet-glow: rgba(186, 42, 74, 0.58);
+    --s-ochre: #E6BC2B;
+    --s-ochre-glow: rgba(226, 174, 28, 0.44);
+    --s-slate-glow: rgba(108, 126, 142, 0.50);
+    --s-grain-op: 0.11;
+    --s-grid-color: rgba(234, 230, 223, 0.045);
+
+    background-color: var(--s-bg);
+    color: var(--s-ink);
+    border: 1px solid var(--s-rule);
+  }
+
+  .workbench[data-mode="light"] .stage {
+    /* Light Mode: Overcast Concrete / Xerography */
+    --s-bg: #E7E5DF;
+    --s-surface: #DFDDD6;
+    --s-surface-2: #ECEAE4;
+    --s-ink: #111112;
+    --s-muted: rgba(17, 17, 18, 0.56);
+    --s-body: rgba(17, 17, 18, 0.80);
+    --s-rule: rgba(17, 17, 18, 0.16);
+    --s-rule-strong: rgba(17, 17, 18, 0.45);
+    --s-emerald: #0A5C36;
+    --s-emerald-glow: rgba(10, 92, 54, 0.38);
+    --s-garnet: #9E233E;
+    --s-garnet-glow: rgba(158, 35, 62, 0.34);
+    --s-ochre: #9A7209;
+    --s-ochre-glow: rgba(182, 130, 10, 0.36);
+    --s-slate-glow: rgba(45, 52, 58, 0.32);
+    --s-grain-op: 0.09;
+    --s-grid-color: rgba(17, 17, 18, 0.055);
+  }
+
+  /* Procedural Grain Overlay */
+  .grain-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    opacity: var(--s-grain-op);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  .workbench[data-mode="light"] .grain-layer {
+    mix-blend-mode: multiply;
+  }
+
+  /* Architectural Registration Grid Overlay */
+  .reg-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background-image:
+      linear-gradient(to right, var(--s-grid-color) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--s-grid-color) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .crop-mark {
+    position: absolute;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    line-height: 1;
+    color: var(--s-muted);
+    pointer-events: none;
+    z-index: 21;
+    opacity: 0.6;
+  }
+  .crop-tl { top: 6px; left: 7px; }
+  .crop-tr { top: 6px; right: 7px; }
+  .crop-bl { bottom: 6px; left: 7px; }
+  .crop-br { bottom: 6px; right: 7px; }
+
+  /* ══════════════════════════════════════════════════
+     DEMO 01: TYPOGRAPHY SPECIMENS
+     ══════════════════════════════════════════════════ */
+  .font-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 620px) {
+    .font-grid { grid-template-columns: 1fr; }
+  }
+
+  .font-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    background: var(--s-surface);
+    border: 1px solid var(--s-rule);
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    transition: border-color 0.2s, transform 0.2s, background-color 0.25s;
+  }
+
+  .font-card:hover {
+    border-color: var(--s-rule-strong);
+  }
+
+  .font-card.selected {
+    border-color: var(--s-ochre);
+    box-shadow: inset 0 2px 0 var(--s-ochre);
+  }
+
+  .fc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px solid var(--s-rule);
+    padding-bottom: 8px;
+  }
+
+  .fc-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--s-muted);
+  }
+
+  .fc-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 2px 6px;
+    border: 1px solid var(--s-rule-strong);
+    color: var(--s-muted);
+  }
+
+  .font-card.selected .fc-badge {
+    background: var(--s-ochre);
+    color: #0A0A0B;
+    border-color: var(--s-ochre);
+    font-weight: 500;
+  }
+
+  .fc-headline {
+    line-height: 0.96;
+    color: var(--s-ink);
+    min-height: 62px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .fc-kicker {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--s-emerald);
+    margin-bottom: 5px;
+  }
+
+  .fc-excerpt {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--s-body);
+    border-top: 1px dashed var(--s-rule);
+    padding-top: 8px;
+  }
+
+  .fc-data {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 8px;
+    border-top: 1px solid var(--s-rule);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--s-muted);
+  }
+
+  .fc-data strong {
+    font-size: 14px;
+    color: var(--s-ink);
+    font-weight: 500;
+  }
+
+  .fc-stack {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--s-muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* Font System 1: Quiet Gothic */
+  .f-quiet .fc-headline {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 30px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  .f-quiet .fc-headline em { font-style: italic; color: var(--s-ochre); }
+  .f-quiet .fc-kicker { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 11px; }
+  .f-quiet .fc-excerpt { font-family: 'IBM Plex Serif', Georgia, serif; }
+
+  /* Font System 2: Spiked Gothic */
+  .f-spiked .fc-headline {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 27px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .f-spiked .goth-accent {
+    font-family: 'UnifrakturMaguntia', serif;
+    font-weight: 400;
+    font-style: normal;
+    font-size: 1.08em;
+    color: var(--s-ochre);
+    letter-spacing: 0;
+  }
+  .f-spiked .fc-kicker { font-family: 'Archivo Narrow', sans-serif; font-weight: 600; }
+  .f-spiked .fc-excerpt { font-family: 'IBM Plex Serif', Georgia, serif; }
+  .f-spiked .drop-goth {
+    font-family: 'UnifrakturMaguntia', serif;
+    font-size: 26px;
+    float: left;
+    line-height: 0.78;
+    margin: 3px 6px 0 0;
+    color: var(--s-garnet);
+  }
+
+  /* Font System 3: Brutalist Urban */
+  .f-brutal .fc-headline {
+    font-family: 'Big Shoulders Display', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 0.92;
+  }
+  .f-brutal .fc-headline em { font-style: normal; color: var(--s-ochre); }
+  .f-brutal .fc-kicker { font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 9px; letter-spacing: 0.08em; }
+  .f-brutal .fc-excerpt { font-family: 'IBM Plex Serif', Georgia, serif; }
+
+  /* ══════════════════════════════════════════════════
+     DEMO 02: MATERIALITY — DIRTY GRADIENTS + DITHER
+     ══════════════════════════════════════════════════ */
+  .mat-controls {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--s-rule);
+  }
+
+  .mini-pills {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .mini-pill {
+    appearance: none;
+    background: transparent;
+    color: var(--s-muted);
+    border: 1px solid var(--s-rule);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    padding: 4px 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mini-pill:hover { color: var(--s-ink); border-color: var(--s-rule-strong); }
+  .mini-pill.active {
+    background: var(--s-ink);
+    color: var(--s-bg);
+    border-color: var(--s-ink);
+  }
+
+  /* Dirty gradient atmospheric backdrop */
+  .dirty-wash {
+    position: absolute;
+    inset: -20%;
+    z-index: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, filter 0.4s ease;
+    filter: blur(28px) contrast(1.25) saturate(1.1);
+  }
+
+  .stage[data-grad="emerald"] .dirty-wash {
+    background:
+      radial-gradient(ellipse 58% 48% at 18% 25%, var(--s-emerald-glow) 0%, transparent 68%),
+      radial-gradient(ellipse 46% 54% at 84% 72%, var(--s-ochre-glow) 0%, transparent 65%),
+      radial-gradient(ellipse 40% 40% at 54% 12%, var(--s-slate-glow) 0%, transparent 62%);
+  }
+
+  .stage[data-grad="oxblood"] .dirty-wash {
+    background:
+      radial-gradient(ellipse 56% 50% at 22% 30%, var(--s-garnet-glow) 0%, transparent 66%),
+      radial-gradient(ellipse 50% 46% at 80% 75%, var(--s-slate-glow) 0%, transparent 64%),
+      radial-gradient(ellipse 35% 35% at 64% 18%, var(--s-ochre-glow) 0%, transparent 60%);
+  }
+
+  .stage[data-grad="sodium"] .dirty-wash {
+    background:
+      radial-gradient(ellipse 54% 48% at 26% 24%, var(--s-ochre-glow) 0%, transparent 66%),
+      radial-gradient(ellipse 52% 52% at 78% 72%, var(--s-emerald-glow) 0%, transparent 65%),
+      radial-gradient(ellipse 42% 38% at 52% 85%, var(--s-garnet-glow) 0%, transparent 64%);
+  }
+
+  /* Heavy halftone grain overlay specifically on dirty wash */
+  .wash-halftone {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.24;
+    background-image: radial-gradient(var(--s-ink) 0.75px, transparent 0.75px);
+    background-size: 4px 4px;
+    mask-image: radial-gradient(ellipse 75% 70% at 30% 40%, rgba(0,0,0,0.85), transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 30% 40%, rgba(0,0,0,0.85), transparent 78%);
+  }
+
+  .stage[data-canvas="clean"] .grain-layer,
+  .stage[data-canvas="clean"] .reg-grid,
+  .stage[data-canvas="clean"] .wash-halftone { opacity: 0; }
+  .stage[data-canvas="grain"] .reg-grid { opacity: 0; }
+
+  .mat-layout {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 1.05fr 1.65fr;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 600px) {
+    .mat-layout { grid-template-columns: 1fr; }
+  }
+
+  /* Left: Dark/Light native Data Lab slip floating over dirty wash */
+  .lab-slip {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+    background: color-mix(in srgb, var(--s-surface) 84%, transparent);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--s-rule-strong);
+    gap: 12px;
+  }
+
+  .lab-slip-kicker {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    color: var(--s-garnet);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .lab-slip-metric {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .lab-slip-metric b {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 32px;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .lab-slip-metric span {
+    font-family: 'IBM Plex Serif', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--s-muted);
+  }
+
+  .lab-slip-bars {
+    display: flex;
+    height: 10px;
+    gap: 2px;
+    background: var(--s-rule);
+  }
+  .lab-slip-bars i:nth-child(1) { width: 52%; background: var(--s-ink); }
+  .lab-slip-bars i:nth-child(2) { width: 28%; background: var(--s-emerald); }
+  .lab-slip-bars i:nth-child(3) { width: 20%; background: var(--s-ochre); }
+
+  .lab-slip-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--s-rule);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    color: var(--s-muted);
+  }
+
+  .pixel-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .pixel-row img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    background: #EAE6DF;
+    padding: 2px;
+    border: 1px solid var(--s-rule);
+  }
+
+  /* Right: 3 Dithered Duotone Hover Plates */
+  .dither-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dither-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--s-rule);
+    background: var(--s-surface);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .dither-frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #0A0A0B;
+  }
+
+  .dither-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Bayer / Halftone pixel matrix overlay */
+  .dither-dots {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background-image:
+      radial-gradient(rgba(0,0,0,0.88) 1px, transparent 1px),
+      radial-gradient(rgba(255,255,255,0.28) 0.75px, transparent 0.75px);
+    background-size: 3px 3px;
+    background-position: 0 0, 1.5px 1.5px;
+    mix-blend-mode: hard-light;
+    transition: opacity 0.4s ease;
+  }
+
+  /* Direction A: Rest dithered -> Hover develops to crisp full color */
+  .dither-grid[data-dir="develop"] .dither-card[data-tone="emerald"] .dither-frame img {
+    filter: url(#duotone-emerald) contrast(1.22);
+  }
+  .dither-grid[data-dir="develop"] .dither-card[data-tone="garnet"] .dither-frame img {
+    filter: url(#duotone-garnet) contrast(1.22);
+  }
+  .dither-grid[data-dir="develop"] .dither-card[data-tone="ochre"] .dither-frame img {
+    filter: url(#duotone-ochre) contrast(1.22);
+  }
+  .dither-grid[data-dir="develop"] .dither-dots { opacity: 0.62; }
+
+  .dither-grid[data-dir="develop"] .dither-card:hover .dither-frame img,
+  .dither-grid[data-dir="develop"].sim-hover .dither-card .dither-frame img {
+    filter: none;
+    transform: scale(1.04);
+  }
+  .dither-grid[data-dir="develop"] .dither-card:hover .dither-dots,
+  .dither-grid[data-dir="develop"].sim-hover .dither-card .dither-dots {
+    opacity: 0;
+  }
+
+  /* Direction B: Rest color -> Hover snaps to dithered duotone */
+  .dither-grid[data-dir="lofi"] .dither-frame img { filter: saturate(0.88) contrast(1.04); }
+  .dither-grid[data-dir="lofi"] .dither-dots { opacity: 0; }
+
+  .dither-grid[data-dir="lofi"] .dither-card[data-tone="emerald"]:hover .dither-frame img,
+  .dither-grid[data-dir="lofi"].sim-hover .dither-card[data-tone="emerald"] .dither-frame img {
+    filter: url(#duotone-emerald) contrast(1.25);
+    transform: scale(1.04);
+  }
+  .dither-grid[data-dir="lofi"] .dither-card[data-tone="garnet"]:hover .dither-frame img,
+  .dither-grid[data-dir="lofi"].sim-hover .dither-card[data-tone="garnet"] .dither-frame img {
+    filter: url(#duotone-garnet) contrast(1.25);
+    transform: scale(1.04);
+  }
+  .dither-grid[data-dir="lofi"] .dither-card[data-tone="ochre"]:hover .dither-frame img,
+  .dither-grid[data-dir="lofi"].sim-hover .dither-card[data-tone="ochre"] .dither-frame img {
+    filter: url(#duotone-ochre) contrast(1.25);
+    transform: scale(1.04);
+  }
+  .dither-grid[data-dir="lofi"] .dither-card:hover .dither-dots,
+  .dither-grid[data-dir="lofi"].sim-hover .dither-card .dither-dots {
+    opacity: 0.68;
+  }
+
+  .dither-cap {
+    padding: 7px 8px;
+    border-top: 1px solid var(--s-rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--s-muted);
+  }
+
+  .dither-cap b { color: var(--s-ink); font-weight: 500; }
+
+  /* ══════════════════════════════════════════════════
+     DEMO 03: STRUCTURE — ROUTE 2 COLLAGE vs ROUTE 1 DOORS
+     ══════════════════════════════════════════════════ */
+  .hero-stage {
+    padding: 0;
+  }
+
+  .hero-topbar {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--s-rule);
+    background: color-mix(in srgb, var(--s-bg) 82%, transparent);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+
+  .hero-nav-links {
+    display: flex;
+    gap: 14px;
+    color: var(--s-muted);
+    font-size: 9.5px;
+  }
+
+  /* Dynamic display font driven by Demo 01 selection */
+  .hero-stage[data-font="quiet"] .dyn-display {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+  }
+  .hero-stage[data-font="spiked"] .dyn-display {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .hero-stage[data-font="brutal"] .dyn-display {
+    font-family: 'Big Shoulders Display', sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.015em;
+  }
+  .hero-stage[data-font="spiked"] .dyn-goth {
+    font-family: 'UnifrakturMaguntia', serif;
+    font-weight: 400;
+    font-style: normal;
+  }
+  .hero-stage:not([data-font="spiked"]) .dyn-goth {
+    font-style: italic;
+  }
+
+  /* ── ROUTE 2: AUSTERE COLLAGE HERO ── */
+  .route-collage {
+    position: relative;
+    z-index: 3;
+    padding: 20px 18px 22px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: 0;
+    min-height: 410px;
+  }
+
+  /* Plate 1: Main atmospheric architecture photo (left-center bleed) */
+  .col-photo {
+    grid-column: 1 / 8;
+    grid-row: 1 / 3;
+    position: relative;
+    border: 1px solid var(--s-rule-strong);
+    overflow: hidden;
+    min-height: 330px;
+    background: #0A0A0B;
+  }
+
+  .col-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: contrast(1.08);
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .col-photo:hover img { transform: scale(1.03); }
+
+  .col-photo-meta {
+    position: absolute;
+    left: 12px;
+    top: 106px;
+    z-index: 3;
+    background: rgba(10, 10, 11, 0.84);
+    color: #EAE6DF;
+    border: 1px solid rgba(234, 230, 223, 0.24);
+    padding: 3px 7px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+
+  /* Plate 2: Overlapping Headline Slab (top-right, cuts across photo edge!) */
+  .col-title-slab {
+    grid-column: 5 / 13;
+    grid-row: 1 / 2;
+    z-index: 6;
+    align-self: start;
+    margin-top: 14px;
+    padding: 16px 18px;
+    background: color-mix(in srgb, var(--s-bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--s-rule-strong);
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.28);
+  }
+
+  .col-title-slab .kicker {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--s-muted);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .col-title-slab h1 {
+    font-size: 40px;
+    line-height: 0.92;
+    color: var(--s-ink);
+  }
+
+  .col-title-slab h1 .dyn-goth {
+    color: var(--s-ochre);
+  }
+
+  /* Plate 3: Overlapping Essay Dossier Card (bottom-right) */
+  .col-essay {
+    grid-column: 8 / 13;
+    grid-row: 2 / 3;
+    z-index: 5;
+    margin-left: -24px;
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    background: var(--s-surface);
+    border: 1px solid var(--s-rule-strong);
+    transition: border-color 0.25s, transform 0.25s;
+    cursor: pointer;
+  }
+
+  .col-essay:hover {
+    border-color: var(--s-emerald);
+    transform: translateY(-2px);
+  }
+
+  .col-essay-thumb {
+    position: relative;
+    overflow: hidden;
+    border-right: 1px solid var(--s-rule);
+  }
+  .col-essay-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: url(#duotone-emerald) contrast(1.2);
+    transition: filter 0.35s ease;
+  }
+  .col-essay:hover .col-essay-thumb img { filter: none; }
+
+  .col-essay-body {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .col-essay-k {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--s-emerald);
+  }
+
+  .col-essay-t {
+    font-family: 'IBM Plex Serif', Georgia, serif;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.22;
+    color: var(--s-ink);
+  }
+
+  .col-essay-m {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--s-muted);
+  }
+
+  /* Plate 4: Floating Lab Artifact Strip (bottom-left overlap across photo) */
+  .col-lab-strip {
+    grid-column: 1 / 7;
+    grid-row: 2 / 3;
+    z-index: 7;
+    align-self: end;
+    margin: 0 12px -10px 12px;
+    padding: 10px 12px;
+    background: var(--s-surface-2);
+    border: 1px solid var(--s-garnet);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.34);
+  }
+
+  .col-lab-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .col-lab-left img {
+    width: 30px;
+    height: 30px;
+    image-rendering: pixelated;
+    background: #EAE6DF;
+    padding: 2px;
+    border: 1px solid var(--s-rule);
+  }
+
+  .col-lab-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .col-lab-text small {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--s-garnet);
+  }
+
+  .col-lab-text strong {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--s-ink);
+  }
+
+  .col-lab-cta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 4px 8px;
+    border: 1px solid var(--s-ink);
+    color: var(--s-ink);
+    white-space: nowrap;
+  }
+
+  /* Plate 5: Secondary B&W Contact-Sheet Strip (vertical right accent) */
+  .col-contact {
+    grid-column: 1 / 5;
+    grid-row: 1 / 2;
+    z-index: 6;
+    align-self: start;
+    margin: 12px 0 0 12px;
+    width: 112px;
+    border: 1px solid rgba(234, 230, 223, 0.35);
+    background: #0A0A0B;
+    padding: 4px;
+    box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45);
+  }
+
+  .col-contact img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    display: block;
+    filter: grayscale(1) contrast(1.25);
+  }
+
+  .col-contact span {
+    display: block;
+    margin-top: 3px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8px;
+    color: rgba(234, 230, 223, 0.7);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── ROUTE 1: OPEN DOORS NOIR (Interactive!) ── */
+  .route-doors {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    height: 390px;
+    border-bottom: 1px solid var(--s-rule);
+  }
+
+  .r-door {
+    position: relative;
+    flex: 1 1 0;
+    overflow: hidden;
+    cursor: pointer;
+    border-right: 1px solid var(--s-rule);
+    transition: flex 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+  }
+  .r-door:last-child { border-right: 0; }
+  .r-door.open { flex: 4.5 1 0; cursor: default; }
+
+  .r-door-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .r-door-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.6s ease, transform 0.9s ease;
+  }
+
+  .r-door:not(.open) .r-door-bg img {
+    filter: url(#duotone-ochre) contrast(1.25) brightness(0.65);
+  }
+  .r-door.open .r-door-bg img {
+    filter: contrast(1.06) brightness(0.76);
+  }
+
+  .r-door-tab {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    transition: opacity 0.3s ease;
+  }
+  .r-door.open .r-door-tab { display: none; }
+
+  .r-door-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--s-ochre);
+  }
+
+  .r-door-vert {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 24px;
+    line-height: 1;
+    color: var(--s-ink);
+  }
+  .r-door[data-kind="photo"]:not(.open) .r-door-vert { color: #EAE6DF; }
+
+  .r-door-content {
+    position: relative;
+    z-index: 3;
+    display: none;
+    height: 100%;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .r-door.open .r-door-content { display: flex; }
+
+  .r-door[data-kind="photo"] .r-door-content { color: #EAE6DF; }
+
+  .r-door[data-kind="essay"] .r-door-bg {
+    background:
+      radial-gradient(ellipse 70% 65% at 25% 30%, var(--s-emerald-glow), transparent 72%),
+      var(--s-surface);
+  }
+  .r-door[data-kind="lab"] .r-door-bg {
+    background:
+      radial-gradient(ellipse 70% 65% at 75% 30%, var(--s-garnet-glow), transparent 72%),
+      var(--s-surface);
+  }
+
+  .r-door-k {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    opacity: 0.78;
+  }
+
+  .r-door-h {
+    font-size: 38px;
+    line-height: 0.94;
+  }
+
+  .r-door-p {
+    font-family: 'IBM Plex Serif', Georgia, serif;
+    font-size: 12.5px;
+    line-height: 1.5;
+    max-width: 360px;
+    opacity: 0.88;
+  }
+
+  .hidden { display: none !important; }
+
+  .hero-foot-note {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 9px 16px;
+    border-top: 1px solid var(--s-rule);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    color: var(--s-muted);
+    letter-spacing: 0.08em;
+    background: color-mix(in srgb, var(--s-bg) 88%, transparent);
+  }
+  .hero-foot-note span:last-child { white-space: nowrap; }
+
+  @media (max-width: 560px) {
+    .route-collage {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+    }
+    .col-contact { display: none; }
+    .col-title-slab, .col-essay, .col-lab-strip { margin: 0; }
+    .col-photo { min-height: 200px; }
+    .dither-grid { grid-template-columns: 1fr; }
+    .dither-frame { aspect-ratio: 16 / 9; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Inline SVG Duotone Filters (Pure Vector, 60fps, Zero Duplicate Images) -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+  <defs>
+    <filter id="duotone-emerald" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        0.299 0.587 0.114 0 0
+        0.299 0.587 0.114 0 0
+        0.299 0.587 0.114 0 0
+        0     0     0     1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.04 0.04 0.28 0.85"/>
+        <feFuncG type="table" tableValues="0.05 0.24 0.64 0.90"/>
+        <feFuncB type="table" tableValues="0.05 0.16 0.44 0.82"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="duotone-garnet" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        0.299 0.587 0.114 0 0
+        0.299 0.587 0.114 0 0
+        0.299 0.587 0.114 0 0
+        0     0     0     1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.05 0.45 0.80 0.94"/>
+        <feFuncG type="table" tableValues="0.04 0.10 0.28 0.85"/>
+        <feFuncB type="table" tableValues="0.06 0.18 0.38 0.82"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="duotone-ochre" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        0.299 0.587 0.114 0 0
+        0.299 0.587 0.114 0 0
+        0.299 0.587 0.114 0 0
+        0     0     0     1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.04 0.36 0.86 0.96"/>
+        <feFuncG type="table" tableValues="0.04 0.28 0.72 0.93"/>
+        <feFuncB type="table" tableValues="0.05 0.10 0.20 0.84"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+</svg>
+
+<div class="workbench" id="wb" data-mode="dark">
+
+  <!-- GLOBAL MODE BAR -->
+  <div class="controls-bar">
+    <div class="bar-group">
+      <span class="bar-label">Theme</span>
+      <button class="ctrl-btn active" data-set-mode="dark" type="button">Dark · Gothic</button>
+      <button class="ctrl-btn" data-set-mode="light" type="button">Light · Concrete</button>
+    </div>
+    <div class="bar-group">
+      <span class="bar-label">All 3 demos update live</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       DEMO 01: TYPOGRAPHY
+       ══════════════════════════════════════════════════ -->
+  <section class="demo-block">
+    <div class="demo-header">
+      <div class="demo-title">
+        <span class="demo-num">01</span>
+        <span class="demo-name">Typography — Click any card to apply it to Demo 03</span>
+      </div>
+      <span class="demo-sub">Real site copy + essay + tax lab readout</span>
+    </div>
+
+    <div class="stage" data-canvas="grid">
+      <div class="grain-layer"></div>
+      <div class="reg-grid"></div>
+      <span class="crop-mark crop-tl">+</span>
+      <span class="crop-mark crop-tr">+</span>
+      <span class="crop-mark crop-bl">+</span>
+      <span class="crop-mark crop-br">+</span>
+
+      <div class="font-grid">
+        <!-- Quiet Gothic -->
+        <button class="font-card f-quiet selected" data-pick-font="quiet" type="button">
+          <div>
+            <div class="fc-top">
+              <span class="fc-tag">Option A</span>
+              <span class="fc-badge">Quiet Gothic</span>
+            </div>
+            <div class="fc-kicker" style="margin-top:10px">Dublin · Photography &amp; Data</div>
+            <div class="fc-headline">
+              <span>Putting <em>data</em></span>
+              <span>in the frame.</span>
+            </div>
+            <p class="fc-excerpt">
+              Ireland’s housing crisis isn’t a shortage of cranes; it’s a tax system that quietly rewards holding idle urban land.
+            </p>
+          </div>
+          <div>
+            <div class="fc-data">
+              <span>EFFECTIVE TAX</span>
+              <strong>34.2%</strong>
+            </div>
+            <div class="fc-stack" style="margin-top:6px">Instrument Serif · Barlow Cond · IBM Plex</div>
+          </div>
+        </button>
+
+        <!-- Spiked Gothic -->
+        <button class="font-card f-spiked" data-pick-font="spiked" type="button">
+          <div>
+            <div class="fc-top">
+              <span class="fc-tag">Option B</span>
+              <span class="fc-badge">Spiked Gothic</span>
+            </div>
+            <div class="fc-kicker" style="margin-top:10px">Dublin · Photography &amp; Data</div>
+            <div class="fc-headline">
+              <span>Putting <span class="goth-accent">data</span></span>
+              <span>in the frame.</span>
+            </div>
+            <p class="fc-excerpt">
+              <span class="drop-goth">I</span>reland’s housing crisis isn’t a shortage of cranes; it’s a system that quietly rewards idle urban land.
+            </p>
+          </div>
+          <div>
+            <div class="fc-data">
+              <span>EFFECTIVE TAX</span>
+              <strong>34.2%</strong>
+            </div>
+            <div class="fc-stack" style="margin-top:6px">Cormorant + Unifraktur · Archivo · Plex</div>
+          </div>
+        </button>
+
+        <!-- Brutalist Urban -->
+        <button class="font-card f-brutal" data-pick-font="brutal" type="button">
+          <div>
+            <div class="fc-top">
+              <span class="fc-tag">Option C</span>
+              <span class="fc-badge">Brutalist Urban</span>
+            </div>
+            <div class="fc-kicker" style="margin-top:10px">Dublin · Photography &amp; Data</div>
+            <div class="fc-headline">
+              <span>Putting <em>data</em></span>
+              <span>in the frame.</span>
+            </div>
+            <p class="fc-excerpt">
+              Ireland’s housing crisis isn’t a shortage of cranes; it’s a tax system that quietly rewards holding idle urban land.
+            </p>
+          </div>
+          <div>
+            <div class="fc-data">
+              <span>EFFECTIVE TAX</span>
+              <strong>34.2%</strong>
+            </div>
+            <div class="fc-stack" style="margin-top:6px">Big Shoulders Display · IBM Plex Serif &amp; Mono</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       DEMO 02: MATERIALITY (GRADIENTS + CANVAS + DITHER)
+       ══════════════════════════════════════════════════ -->
+  <section class="demo-block">
+    <div class="demo-header">
+      <div class="demo-title">
+        <span class="demo-num">02</span>
+        <span class="demo-name">Materiality — Dirty Gradients, Textured Canvas &amp; Dithered Hovers</span>
+      </div>
+      <span class="demo-sub">Hover photos below (or click Preview Hover)</span>
+    </div>
+
+    <div class="stage" id="mat-stage" data-grad="emerald" data-canvas="grid">
+      <div class="dirty-wash"></div>
+      <div class="wash-halftone"></div>
+      <div class="reg-grid"></div>
+      <div class="grain-layer"></div>
+      <span class="crop-mark crop-tl">+</span>
+      <span class="crop-mark crop-tr">+</span>
+      <span class="crop-mark crop-bl">+</span>
+      <span class="crop-mark crop-br">+</span>
+
+      <div class="mat-controls">
+        <div class="mini-pills">
+          <button class="mini-pill active" data-grad-btn="emerald" type="button">Emerald Smoke</button>
+          <button class="mini-pill" data-grad-btn="oxblood" type="button">Oxblood Fog</button>
+          <button class="mini-pill" data-grad-btn="sodium" type="button">Sodium Dusk</button>
+        </div>
+        <div class="mini-pills">
+          <button class="mini-pill" data-canvas-btn="clean" type="button">Flat</button>
+          <button class="mini-pill" data-canvas-btn="grain" type="button">Grain</button>
+          <button class="mini-pill active" data-canvas-btn="grid" type="button">Grain + Grid</button>
+        </div>
+        <div class="mini-pills">
+          <button class="mini-pill active" data-dir-btn="develop" type="button">A: Dither → Color</button>
+          <button class="mini-pill" data-dir-btn="lofi" type="button">B: Color → Dither</button>
+          <button class="mini-pill" id="sim-hover-btn" type="button">Preview Hover</button>
+        </div>
+      </div>
+
+      <div class="mat-layout">
+        <!-- Left: Lab readability test over dirty gradient -->
+        <div class="lab-slip">
+          <div>
+            <div class="lab-slip-kicker">
+              <span>LAB · TAX TIME</span>
+              <span>€65,000 / YR</span>
+            </div>
+            <div class="lab-slip-metric" style="margin-top:10px">
+              <b>14.2m</b>
+              <span>of work for one pint</span>
+            </div>
+            <div class="lab-slip-bars" style="margin-top:10px">
+              <i></i><i></i><i></i>
+            </div>
+          </div>
+          <div class="lab-slip-foot">
+            <div class="pixel-row">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-purchase-tax-time-2026/pint.webp" alt="Pint">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-purchase-tax-time-2026/house.webp" alt="House">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-purchase-tax-time-2026/camera.webp" alt="Camera">
+            </div>
+            <span>ITEM 52% · TAX 48%</span>
+          </div>
+        </div>
+
+        <!-- Right: 3 real images with SVG dithered duotone -->
+        <div class="dither-grid" id="dither-grid" data-dir="develop">
+          <div class="dither-card" data-tone="ochre">
+            <div class="dither-frame">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Buildings/DSCF4126.jpg" alt="Buildings">
+              <div class="dither-dots"></div>
+            </div>
+            <div class="dither-cap">
+              <b>Buildings</b>
+              <span>OCHRE</span>
+            </div>
+          </div>
+
+          <div class="dither-card" data-tone="garnet">
+            <div class="dither-frame">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Faves/DSCF0578.jpg" alt="Night Alley">
+              <div class="dither-dots"></div>
+            </div>
+            <div class="dither-cap">
+              <b>Night Alley</b>
+              <span>GARNET</span>
+            </div>
+          </div>
+
+          <div class="dither-card" data-tone="emerald">
+            <div class="dither-frame">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/blog/ireland-property-economy/cover.webp" alt="Essay Cover">
+              <div class="dither-dots"></div>
+            </div>
+            <div class="dither-cap">
+              <b>Essay Art</b>
+              <span>EMERALD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       DEMO 03: HERO STRUCTURE — ROUTE 2 COLLAGE vs ROUTE 1 DOORS
+       ══════════════════════════════════════════════════ -->
+  <section class="demo-block">
+    <div class="demo-header">
+      <div class="demo-title">
+        <span class="demo-num">03</span>
+        <span class="demo-name">Homepage Structure — Route 2 (Austere Collage) vs Route 1 (Open Doors Noir)</span>
+      </div>
+      <div class="mini-pills">
+        <button class="ctrl-btn active" data-route-btn="collage" type="button">Route 2: Austere Collage</button>
+        <button class="ctrl-btn" data-route-btn="doors" type="button">Route 1: Open Doors Noir</button>
+      </div>
+    </div>
+
+    <div class="stage hero-stage" id="hero-stage" data-grad="oxblood" data-canvas="grid" data-font="quiet">
+      <div class="dirty-wash"></div>
+      <div class="wash-halftone"></div>
+      <div class="reg-grid"></div>
+      <div class="grain-layer"></div>
+
+      <!-- Mini Site Header -->
+      <div class="hero-topbar">
+        <span>DRDIMG // DUBLIN</span>
+        <div class="hero-nav-links">
+          <span>Photos</span>
+          <span>Essays</span>
+          <span>Labs</span>
+          <span>About</span>
+        </div>
+      </div>
+
+      <!-- ROUTE 2: AUSTERE COLLAGE HERO -->
+      <div class="route-collage" id="view-collage">
+        <!-- Main architectural frame -->
+        <div class="col-photo">
+          <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Buildings/DSCF4126.jpg" alt="Concrete night shelter">
+          <span class="col-photo-meta">01 // DSCF4126 · X100F</span>
+        </div>
+
+        <!-- Secondary B&W contact plate -->
+        <div class="col-contact">
+          <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/BnW/DSCF5595.jpg" alt="BnW motion">
+          <span>FILM // B&amp;W · 04</span>
+        </div>
+
+        <!-- Overlapping typographic slab -->
+        <div class="col-title-slab">
+          <div class="kicker">
+            <span>ISSUE 2026 · ARCHIVE</span>
+            <span>11 ALBUMS · 5 ESSAYS · 14 LABS</span>
+          </div>
+          <h1 class="dyn-display">
+            Putting <span class="dyn-goth">data</span><br>in the frame.
+          </h1>
+        </div>
+
+        <!-- Floating Lab Artifact -->
+        <div class="col-lab-strip">
+          <div class="col-lab-left">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-purchase-tax-time-2026/house.webp" alt="House">
+            <div class="col-lab-text">
+              <small>03 // LIVE LAB · PURCHASE TAX</small>
+              <strong>House → 11.4 yrs gross · 4.8 yrs tax</strong>
+            </div>
+          </div>
+          <span class="col-lab-cta">Try →</span>
+        </div>
+
+        <!-- Overlapping Essay Dossier Card -->
+        <div class="col-essay">
+          <div class="col-essay-thumb">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/blog/ireland-property-economy/cover.webp" alt="Savings eater">
+          </div>
+          <div class="col-essay-body">
+            <span class="col-essay-k">02 // LATEST ESSAY</span>
+            <span class="col-essay-t">Why Ireland’s Economy Eats Its Own Savings</span>
+            <span class="col-essay-m">ECONOMICS · 8 MIN →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROUTE 1: OPEN DOORS NOIR (Interactive) -->
+      <div class="route-doors hidden" id="view-doors">
+        <div class="r-door open" data-kind="photo" data-door="0">
+          <div class="r-door-bg">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Buildings/DSCF4126.jpg" alt="Buildings">
+          </div>
+          <div class="r-door-tab">
+            <span class="r-door-num">01</span>
+            <span class="r-door-vert dyn-display">Photographs</span>
+          </div>
+          <div class="r-door-content">
+            <span class="r-door-k">01 // PHOTOGRAPHS · 11 ALBUMS</span>
+            <div class="r-door-h dyn-display">Putting <span class="dyn-goth">data</span> in the frame.</div>
+            <p class="r-door-p">Photographs, essays, and interactive data labs from Dublin. Click the closed doors on the right to compare.</p>
+          </div>
+        </div>
+
+        <div class="r-door" data-kind="essay" data-door="1">
+          <div class="r-door-bg"></div>
+          <div class="r-door-tab">
+            <span class="r-door-num">02</span>
+            <span class="r-door-vert dyn-display">Essays</span>
+          </div>
+          <div class="r-door-content">
+            <span class="r-door-k" style="color:var(--s-emerald)">02 // LATEST ESSAY · 8 MIN</span>
+            <div class="r-door-h dyn-display">Why Ireland’s Economy Eats Its Own Savings</div>
+            <p class="r-door-p">Same three-door skeleton as today, rebuilt with smoky dirty-gradient washes, sharp hairlines, and gothic display type.</p>
+          </div>
+        </div>
+
+        <div class="r-door" data-kind="lab" data-door="2">
+          <div class="r-door-bg"></div>
+          <div class="r-door-tab">
+            <span class="r-door-num">03</span>
+            <span class="r-door-vert dyn-display">Labs</span>
+          </div>
+          <div class="r-door-content">
+            <span class="r-door-k" style="color:var(--s-garnet)">03 // INTERACTIVE LAB · 2026</span>
+            <div class="r-door-h dyn-display">How long do you work for <span class="dyn-goth">a pint</span>?</div>
+            <p class="r-door-p">The live purchase-tax widget sits natively on the dark/concrete canvas with tabular mono numbers and pixel sprites.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-foot-note">
+        <span id="route-caption">ROUTE 2 · All 3 mediums share one asymmetric architectural plate — no waiting for a carousel or opening doors.</span>
+        <span id="active-font-readout">FONT: QUIET GOTHIC</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const wb = document.getElementById('wb');
+  const matStage = document.getElementById('mat-stage');
+  const heroStage = document.getElementById('hero-stage');
+  const ditherGrid = document.getElementById('dither-grid');
+  const simHoverBtn = document.getElementById('sim-hover-btn');
+  const viewCollage = document.getElementById('view-collage');
+  const viewDoors = document.getElementById('view-doors');
+  const routeCaption = document.getElementById('route-caption');
+  const fontReadout = document.getElementById('active-font-readout');
+
+  const FONT_LABELS = {
+    quiet: 'FONT: QUIET GOTHIC',
+    spiked: 'FONT: SPIKED GOTHIC',
+    brutal: 'FONT: BRUTALIST URBAN'
+  };
+
+  // Global Dark Gothic / Light Concrete toggle
+  document.querySelectorAll('[data-set-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.setMode;
+      wb.dataset.mode = mode;
+      document.querySelectorAll('[data-set-mode]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Demo 01 -> Syncs font into Demo 03
+  document.querySelectorAll('[data-pick-font]').forEach(card => {
+    card.addEventListener('click', () => {
+      const font = card.dataset.pickFont;
+      document.querySelectorAll('[data-pick-font]').forEach(c => c.classList.toggle('selected', c === card));
+      heroStage.dataset.font = font;
+      fontReadout.textContent = FONT_LABELS[font];
+    });
+  });
+
+  // Demo 02: Dirty Gradient mood (also syncs to Demo 03 atmosphere!)
+  document.querySelectorAll('[data-grad-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const g = btn.dataset.gradBtn;
+      matStage.dataset.grad = g;
+      heroStage.dataset.grad = g;
+      document.querySelectorAll('[data-grad-btn]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Demo 02: Textured Canvas mode
+  document.querySelectorAll('[data-canvas-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const c = btn.dataset.canvasBtn;
+      matStage.dataset.canvas = c;
+      heroStage.dataset.canvas = c;
+      document.querySelectorAll('[data-canvas-btn]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Demo 02: Dither hover direction
+  document.querySelectorAll('[data-dir-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ditherGrid.dataset.dir = btn.dataset.dirBtn;
+      document.querySelectorAll('[data-dir-btn]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  simHoverBtn.addEventListener('click', () => {
+    const on = ditherGrid.classList.toggle('sim-hover');
+    simHoverBtn.classList.toggle('active', on);
+  });
+
+  // Demo 03: Route 2 Collage vs Route 1 Open Doors
+  document.querySelectorAll('[data-route-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const route = btn.dataset.routeBtn;
+      document.querySelectorAll('[data-route-btn]').forEach(b => b.classList.toggle('active', b === btn));
+      viewCollage.classList.toggle('hidden', route !== 'collage');
+      viewDoors.classList.toggle('hidden', route !== 'doors');
+      routeCaption.textContent = route === 'collage'
+        ? 'ROUTE 2 · All 3 mediums share one asymmetric architectural plate — no waiting for a carousel or opening doors.'
+        : 'ROUTE 1 · Click any closed door above. Familiar 3-door architecture rebuilt in gothic/concrete materials.';
+    });
+  });
+
+  // Interactive doors inside Route 1
+  document.querySelectorAll('.r-door').forEach(door => {
+    door.addEventListener('click', () => {
+      document.querySelectorAll('.r-door').forEach(d => d.classList.toggle('open', d === door));
+    });
+  });
+</script>
+</body>
+</html>

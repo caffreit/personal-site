@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Homepage Noir — Route 2 (Scrolling Collage) vs Route 1 (Open Doors)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: transparent;
+    padding: 0;
+    margin: 0;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color: var(--foreground, #eae6df);
+  }
+
+  /* ── Outer Control Toolbar (Host Theme Aware) ── */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--card, rgba(255,255,255,0.04));
+    border: 1px solid var(--border, rgba(255,255,255,0.14));
+    border-radius: var(--radius, 8px);
+  }
+
+  .tb-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .tb-btn {
+    appearance: none;
+    border: 1px solid var(--border, rgba(255,255,255,0.18));
+    background: transparent;
+    color: var(--foreground, #eae6df);
+    font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 5px 9px;
+    border-radius: calc(var(--radius, 8px) - 2px);
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, border-color 0.18s;
+  }
+
+  .tb-btn:hover { border-color: var(--foreground, #eae6df); }
+  .tb-btn.active {
+    background: var(--foreground, #eae6df);
+    color: var(--background, #09090b);
+    border-color: var(--foreground, #eae6df);
+    font-weight: 500;
+  }
+
+  /* ── Scoped Site Canvas (Dark Gothic Default / Light Concrete) ── */
+  .site {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius, 8px);
+    transition: background-color 0.35s ease, color 0.35s ease;
+
+    /* Typography — Locked Option A: Quiet Gothic */
+    --f-display: 'Instrument Serif', Georgia, serif;
+    --f-label: 'Barlow Condensed', sans-serif;
+    --f-body: 'IBM Plex Serif', Georgia, serif;
+    --f-mono: 'IBM Plex Mono', monospace;
+
+    /* Dark Mode: Gothic / Wet Asphalt */
+    --bg: #09090B;
+    --surface: #111114;
+    --surface-elev: #17161B;
+    --ink: #ECE8E0;
+    --body: rgba(236, 232, 224, 0.78);
+    --muted: rgba(236, 232, 224, 0.54);
+    --rule: rgba(236, 232, 224, 0.14);
+    --rule-strong: rgba(236, 232, 224, 0.32);
+
+    /* Palette Accents */
+    --oxblood: #C83E5C;
+    --sodium: #E5B928;
+    --slate: #6D8EA8;
+    --emerald: #269B66;
+
+    /* Dirty Gradient Pigment Stops (Dark: Luminous Smoke) */
+    --g-oxblood: rgba(182, 34, 62, 0.64);
+    --g-sodium: rgba(226, 168, 28, 0.44);
+    --g-slate: rgba(74, 108, 136, 0.56);
+    --g-emerald: rgba(16, 128, 76, 0.60);
+    --wash-blend: screen;
+    --grain-op: 0.16;
+    --grain-blend: soft-light;
+
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    font-family: var(--f-body);
+  }
+
+  .shell[data-mode="light"] .site {
+    /* Light Mode: Overcast Concrete with High-Oomph Ink-Stain Washes */
+    --bg: #E5E3DC;
+    --surface: #DCDBD4;
+    --surface-elev: #ECEAE4;
+    --ink: #111113;
+    --body: rgba(17, 17, 19, 0.80);
+    --muted: rgba(17, 17, 19, 0.56);
+    --rule: rgba(17, 17, 19, 0.16);
+    --rule-strong: rgba(17, 17, 19, 0.42);
+
+    --oxblood: #9A1E3A;
+    --sodium: #A87606;
+    --slate: #355269;
+    --emerald: #0A5C36;
+
+    /* Deep Ink-Bleed Pigment Stops (Multiply for real oomph on Concrete!) */
+    --g-oxblood: rgba(158, 24, 52, 0.52);
+    --g-sodium: rgba(214, 148, 12, 0.48);
+    --g-slate: rgba(54, 84, 108, 0.46);
+    --g-emerald: rgba(12, 100, 60, 0.44);
+    --wash-blend: multiply;
+    --grain-op: 0.13;
+    --grain-blend: multiply;
+  }
+
+  /* Real Organic 35mm Film Grain (Multi-octave fractalNoise, ZERO dot grid) */
+  .film-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+    opacity: var(--grain-op);
+    mix-blend-mode: var(--grain-blend);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 280 280' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='fg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23fg)'/%3E%3C/svg%3E");
+    background-size: 220px 220px;
+    transition: opacity 0.25s ease;
+  }
+
+  .shell[data-grain="flat"] .film-grain {
+    opacity: 0;
+  }
+
+  /* Reusable Atmospheric Dirty Gradient Wash */
+  .dirty-wash {
+    position: absolute;
+    inset: -15%;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(36px) contrast(1.22);
+    mix-blend-mode: var(--wash-blend);
+  }
+
+  .wash-hero {
+    background:
+      radial-gradient(ellipse 52% 48% at 14% 24%, var(--g-oxblood) 0%, transparent 66%),
+      radial-gradient(ellipse 46% 42% at 56% 18%, var(--g-sodium) 0%, transparent 64%),
+      radial-gradient(ellipse 56% 52% at 88% 72%, var(--g-slate) 0%, transparent 68%);
+  }
+
+  .wash-labs {
+    background:
+      radial-gradient(ellipse 54% 52% at 80% 24%, var(--g-oxblood) 0%, transparent 66%),
+      radial-gradient(ellipse 48% 46% at 44% 72%, var(--g-sodium) 0%, transparent 65%),
+      radial-gradient(ellipse 52% 50% at 12% 38%, var(--g-slate) 0%, transparent 68%);
+  }
+
+  .wash-writing {
+    background:
+      radial-gradient(ellipse 54% 52% at 20% 34%, var(--g-emerald) 0%, transparent 66%),
+      radial-gradient(ellipse 52% 48% at 84% 64%, var(--g-slate) 0%, transparent 66%),
+      radial-gradient(ellipse 36% 36% at 58% 14%, var(--g-sodium) 0%, transparent 62%);
+  }
+
+  /* ── Shared Site Header ── */
+  .site-nav {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .brand {
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 16px;
+    font-family: var(--f-label);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── Dithered Duotone System (Image Cards Only, Crisp Pixel Matrix) ── */
+  .dither-wrap {
+    position: relative;
+    overflow: hidden;
+    background: #09090B;
+  }
+
+  .dither-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dither-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background-image:
+      radial-gradient(rgba(0,0,0,0.86) 1px, transparent 1px),
+      radial-gradient(rgba(255,255,255,0.24) 0.75px, transparent 0.75px);
+    background-size: 3px 3px;
+    background-position: 0 0, 1.5px 1.5px;
+    mix-blend-mode: hard-light;
+    transition: opacity 0.4s ease;
+  }
+
+  /* Default: A (Dither -> Full Color on hover) */
+  .shell[data-dither="a"] .dither-wrap[data-tone="ochre"] img { filter: url(#dt-ochre) contrast(1.22); }
+  .shell[data-dither="a"] .dither-wrap[data-tone="oxblood"] img { filter: url(#dt-oxblood) contrast(1.22); }
+  .shell[data-dither="a"] .dither-wrap[data-tone="emerald"] img { filter: url(#dt-emerald) contrast(1.22); }
+  .shell[data-dither="a"] .dither-wrap[data-tone="slate"] img { filter: url(#dt-slate) contrast(1.22); }
+  .shell[data-dither="a"] .dither-wrap::after { opacity: 0.58; }
+
+  .shell[data-dither="a"] .dither-trigger:hover .dither-wrap img,
+  .shell[data-dither="a"] .dither-wrap:hover img {
+    filter: none;
+    transform: scale(1.04);
+  }
+  .shell[data-dither="a"] .dither-trigger:hover .dither-wrap::after,
+  .shell[data-dither="a"] .dither-wrap:hover::after {
+    opacity: 0;
+  }
+
+  /* Alternate: B (Full Color -> Dither on hover) */
+  .shell[data-dither="b"] .dither-wrap img { filter: saturate(0.92) contrast(1.04); }
+  .shell[data-dither="b"] .dither-wrap::after { opacity: 0; }
+
+  .shell[data-dither="b"] .dither-trigger:hover .dither-wrap[data-tone="ochre"] img,
+  .shell[data-dither="b"] .dither-wrap[data-tone="ochre"]:hover img { filter: url(#dt-ochre) contrast(1.24); transform: scale(1.04); }
+  .shell[data-dither="b"] .dither-trigger:hover .dither-wrap[data-tone="oxblood"] img,
+  .shell[data-dither="b"] .dither-wrap[data-tone="oxblood"]:hover img { filter: url(#dt-oxblood) contrast(1.24); transform: scale(1.04); }
+  .shell[data-dither="b"] .dither-trigger:hover .dither-wrap[data-tone="emerald"] img,
+  .shell[data-dither="b"] .dither-wrap[data-tone="emerald"]:hover img { filter: url(#dt-emerald) contrast(1.24); transform: scale(1.04); }
+  .shell[data-dither="b"] .dither-trigger:hover .dither-wrap[data-tone="slate"] img,
+  .shell[data-dither="b"] .dither-wrap[data-tone="slate"]:hover img { filter: url(#dt-slate) contrast(1.24); transform: scale(1.04); }
+  .shell[data-dither="b"] .dither-trigger:hover .dither-wrap::after,
+  .shell[data-dither="b"] .dither-wrap:hover::after { opacity: 0.62; }
+
+  .hidden { display: none !important; }
+
+  /* ══════════════════════════════════════════════════
+     HERO: ROUTE 2 — RE-IMAGINED SCROLLING COLLAGE
+     ══════════════════════════════════════════════════ */
+  .hero-collage {
+    position: relative;
+    padding: 16px 18px 20px;
+    border-bottom: 1px solid var(--rule);
+    overflow: hidden;
+  }
+
+  .hc-grid {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+    gap: 0;
+  }
+
+  /* Huge breathing hero photograph */
+  .hc-main-photo {
+    grid-column: 1 / 9;
+    grid-row: 1 / 3;
+    position: relative;
+    aspect-ratio: 16 / 9.2;
+    border: 1px solid var(--rule-strong);
+    cursor: pointer;
+  }
+
+  .hc-exif {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 4;
+    background: rgba(9, 9, 11, 0.82);
+    color: #ECE8E0;
+    border: 1px solid rgba(236, 232, 224, 0.22);
+    padding: 3px 7px;
+    font-family: var(--f-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Overlapping Title Slab (right, cuts across photo edge cleanly) */
+  .hc-title {
+    grid-column: 6 / 13;
+    grid-row: 1 / 2;
+    z-index: 6;
+    margin-top: 16px;
+    padding: 16px 18px 18px;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--rule-strong);
+    box-shadow: 10px 10px 0 rgba(0,0,0,0.28);
+  }
+
+  .hc-kicker {
+    font-family: var(--f-label);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .hc-title h1 {
+    font-family: var(--f-display);
+    font-size: clamp(36px, 5.2vw, 56px);
+    font-weight: 400;
+    line-height: 0.92;
+    letter-spacing: -0.025em;
+  }
+
+  .hc-title h1 em {
+    font-style: italic;
+    color: var(--sodium);
+  }
+
+  .hc-sub {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.48;
+    color: var(--body);
+    max-width: 340px;
+  }
+
+  /* Overlapping B&W secondary print on bottom-right */
+  .hc-inset-photo {
+    grid-column: 9 / 13;
+    grid-row: 2 / 3;
+    z-index: 5;
+    margin-top: 12px;
+    margin-left: -18px;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    padding: 5px;
+    cursor: pointer;
+    box-shadow: 8px 8px 0 rgba(0,0,0,0.24);
+  }
+
+  .hc-inset-photo .dither-wrap { aspect-ratio: 16 / 10; }
+  .hc-inset-cap {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 5px;
+    font-family: var(--f-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Anchor bar: Equal billing across all 3 pillars */
+  .pillar-index {
+    position: relative;
+    z-index: 4;
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+  }
+
+  .pillar-cell {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-right: 1px solid var(--rule);
+    font-family: var(--f-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pillar-cell:last-child { border-right: 0; }
+  .pillar-cell b {
+    font-family: var(--f-label);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--ink);
+  }
+  .dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; vertical-align: 1px; }
+
+  /* ══════════════════════════════════════════════════
+     HERO: ROUTE 1 — OPEN DOORS NOIR (Interactive)
+     ══════════════════════════════════════════════════ */
+  .hero-doors {
+    position: relative;
+    display: flex;
+    height: 410px;
+    border-bottom: 1px solid var(--rule);
+    overflow: hidden;
+  }
+
+  .door {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    cursor: pointer;
+    border-right: 1px solid var(--rule);
+    transition: flex 0.75s cubic-bezier(0.25, 1, 0.5, 1);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 18px;
+  }
+  .door:last-child { border-right: 0; }
+  .door.open { flex: 4.8 1 0; cursor: default; }
+
+  .door-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+  .door-bg .dither-wrap { width: 100%; height: 100%; }
+  .door-bg-grad {
+    position: absolute;
+    inset: -15%;
+    filter: blur(34px) contrast(1.2);
+    mix-blend-mode: var(--wash-blend);
+  }
+
+  .door-tab {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 14px;
+    transition: opacity 0.25s;
+  }
+  .door.open .door-tab { opacity: 0; pointer-events: none; }
+
+  .door-num {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--sodium);
+  }
+  .door-vert {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: var(--f-display);
+    font-size: 28px;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .door[data-door="0"] .door-vert { color: #ECE8E0; text-shadow: 0 2px 12px rgba(0,0,0,0.7); }
+
+  .door-body {
+    position: relative;
+    z-index: 4;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease 0.2s;
+  }
+  .door.open .door-body { opacity: 1; pointer-events: auto; }
+
+  .door[data-door="0"] .door-body { color: #ECE8E0; }
+  .door-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: linear-gradient(to top, rgba(9,9,11,0.82) 0%, rgba(9,9,11,0.18) 55%, transparent);
+    pointer-events: none;
+  }
+
+  .door-h {
+    font-family: var(--f-display);
+    font-size: 38px;
+    line-height: 0.94;
+    font-weight: 400;
+  }
+  .door-h em { font-style: italic; color: var(--sodium); }
+
+  .door-k {
+    font-family: var(--f-label);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    opacity: 0.82;
+  }
+
+  .door-p {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    max-width: 360px;
+    opacity: 0.88;
+  }
+
+  /* ══════════════════════════════════════════════════
+     SECTION 01: INTERACTIVE LABS STAGE (FULL WEIGHT!)
+     ══════════════════════════════════════════════════ */
+  .sec {
+    position: relative;
+    padding: 18px 18px 20px;
+    border-bottom: 1px solid var(--rule);
+    overflow: hidden;
+  }
+
+  .sec-head {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .sec-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .sec-num {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+  }
+
+  .sec-title h2 {
+    font-family: var(--f-display);
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .sec-meta {
+    font-family: var(--f-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Collage Lab Stage: Left Editorial Pitch + Right Live Widget + Below Asymmetric Bento */
+  .labs-stage {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 0.9fr 1.25fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .labs-pitch {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--rule-strong);
+  }
+
+  .labs-pitch .k {
+    font-family: var(--f-label);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--oxblood);
+  }
+
+  .labs-pitch h3 {
+    margin-top: 8px;
+    font-family: var(--f-display);
+    font-size: 32px;
+    font-weight: 400;
+    line-height: 0.96;
+  }
+
+  .labs-pitch h3 em { font-style: italic; color: var(--sodium); }
+
+  .labs-pitch p {
+    margin-top: 10px;
+    font-size: 11.5px;
+    line-height: 1.52;
+    color: var(--body);
+  }
+
+  .labs-pitch .cta {
+    margin-top: 14px;
+    display: inline-block;
+    font-family: var(--f-mono);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+    border-bottom: 1.5px solid var(--oxblood);
+    padding-bottom: 2px;
+    align-self: flex-start;
+  }
+
+  /* ── LIVE WORKING PURCHASE-TAX WIDGET ── */
+  .tax-widget {
+    position: relative;
+    padding: 14px 16px;
+    background: color-mix(in srgb, var(--surface-elev) 94%, transparent);
+    border: 1px solid var(--rule-strong);
+    border-left: 3px solid var(--oxblood);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    box-shadow: 8px 8px 0 rgba(0,0,0,0.22);
+  }
+
+  .tw-items {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .tw-item {
+    appearance: none;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--muted);
+    padding: 6px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+  }
+
+  .tw-item:hover { border-color: var(--rule-strong); transform: translateY(-1px); }
+  .tw-item.on {
+    border-color: var(--sodium);
+    background: color-mix(in srgb, var(--sodium) 14%, var(--surface));
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--sodium);
+  }
+
+  .tw-item img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    background: #ECE8E0;
+    padding: 2px;
+  }
+
+  .tw-item span {
+    font-family: var(--f-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .tw-slider-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--f-mono);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+
+  .tw-slider-row output {
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 500;
+    min-width: 60px;
+    text-align: right;
+  }
+
+  .tw-slider-row input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 3px;
+    background: var(--rule-strong);
+    outline: none;
+  }
+  .tw-slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--sodium);
+    border: 1.5px solid var(--bg);
+    cursor: grab;
+  }
+
+  .tw-answer {
+    padding-top: 9px;
+    border-top: 1px dashed var(--rule);
+  }
+
+  .tw-big {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .tw-big b {
+    font-family: var(--f-mono);
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .tw-big span {
+    font-family: var(--f-body);
+    font-style: italic;
+    font-size: 11.5px;
+    color: var(--body);
+  }
+
+  .tw-bar {
+    margin-top: 9px;
+    display: flex;
+    height: 10px;
+    background: var(--rule);
+    overflow: hidden;
+  }
+  .tw-bar i { display: block; height: 100%; transition: width 0.35s ease; }
+  .tw-bar .b-item { background: var(--ink); }
+  .tw-bar .b-vat { background: var(--oxblood); }
+  .tw-bar .b-inc { background: var(--sodium); }
+
+  .tw-legend {
+    margin-top: 7px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: var(--f-mono);
+    font-size: 8.5px;
+    color: var(--muted);
+  }
+  .tw-legend b { color: var(--ink); font-weight: 500; }
+  .tw-legend i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; vertical-align: -1px; }
+
+  .tw-equiv {
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .tw-equiv b { color: var(--ink); font-weight: 500; }
+
+  /* 3 Overlapping Dithered Lab Cards beneath Live Widget */
+  .labs-subgrid {
+    position: relative;
+    z-index: 3;
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .lab-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color 0.25s, transform 0.25s;
+  }
+  .lab-card:hover { border-color: var(--oxblood); transform: translateY(-2px); }
+  .lab-card .dither-wrap { height: 112px; }
+  .lab-card-body {
+    padding: 9px 10px;
+    border-top: 1px solid var(--rule);
+  }
+  .lab-card-k {
+    font-family: var(--f-mono);
+    font-size: 8.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--oxblood);
+  }
+  .lab-card-t {
+    margin-top: 3px;
+    font-family: var(--f-display);
+    font-size: 19px;
+    line-height: 1.05;
+  }
+
+  /* ══════════════════════════════════════════════════
+     SECTION 02: WRITING DOSSIER (COLLAGE SPREAD)
+     ══════════════════════════════════════════════════ */
+  .writing-lead {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .wl-art {
+    border: 1px solid var(--rule-strong);
+    aspect-ratio: 16 / 9;
+  }
+
+  .wl-card {
+    position: relative;
+    z-index: 4;
+    margin-left: -28px;
+    padding: 16px 18px;
+    background: color-mix(in srgb, var(--bg) 93%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--rule-strong);
+    box-shadow: 8px 8px 0 rgba(0,0,0,0.22);
+  }
+
+  .wl-k {
+    font-family: var(--f-label);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--emerald);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .wl-card h3 {
+    margin-top: 6px;
+    font-family: var(--f-display);
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 0.98;
+  }
+
+  .wl-card p {
+    margin-top: 8px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--body);
+  }
+
+  .essay-row {
+    position: relative;
+    z-index: 3;
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .essay-mini {
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color 0.25s;
+  }
+  .essay-mini:hover { border-color: var(--emerald); }
+  .essay-mini .dither-wrap { aspect-ratio: 16 / 9; }
+  .essay-mini-body {
+    padding: 8px 10px;
+    border-top: 1px solid var(--rule);
+  }
+  .essay-mini-k {
+    font-family: var(--f-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--emerald);
+  }
+  .essay-mini-t {
+    margin-top: 3px;
+    font-family: var(--f-body);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  /* ══════════════════════════════════════════════════
+     SECTION 03: DARKROOM PHOTOGRAPHY STRIP
+     ══════════════════════════════════════════════════ */
+  .photo-strip {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .album-card {
+    position: relative;
+    border: 1px solid var(--rule);
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .album-card .dither-wrap { aspect-ratio: 1 / 1.1; }
+
+  .album-lbl {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    padding: 18px 9px 7px;
+    background: linear-gradient(to top, rgba(9,9,11,0.86), transparent);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    color: #ECE8E0;
+  }
+  .album-lbl b {
+    font-family: var(--f-display);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 17px;
+  }
+  .album-lbl span {
+    font-family: var(--f-mono);
+    font-size: 8.5px;
+    opacity: 0.78;
+  }
+
+  .site-footer {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 18px;
+    font-family: var(--f-mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+
+  @media (max-width: 600px) {
+    .hc-grid, .labs-stage, .labs-subgrid, .writing-lead, .essay-row, .photo-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hc-inset-photo, .wl-card { margin-left: 0; }
+    .pillar-index { grid-template-columns: 1fr; }
+    .pillar-cell { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .hero-doors { flex-direction: column; height: auto; }
+    .door { flex: none !important; height: 52px; border-right: 0; border-bottom: 1px solid var(--rule); }
+    .door.open { height: 340px; }
+    .door-vert { writing-mode: horizontal-tb; transform: none; font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Inline SVG Duotone Filters -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+  <defs>
+    <filter id="dt-oxblood" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.04 0.44 0.80 0.94"/>
+        <feFuncG type="table" tableValues="0.04 0.09 0.25 0.86"/>
+        <feFuncB type="table" tableValues="0.06 0.16 0.34 0.83"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="dt-ochre" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.04 0.38 0.86 0.95"/>
+        <feFuncG type="table" tableValues="0.04 0.29 0.72 0.92"/>
+        <feFuncB type="table" tableValues="0.05 0.10 0.22 0.84"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="dt-emerald" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.04 0.05 0.28 0.86"/>
+        <feFuncG type="table" tableValues="0.05 0.26 0.64 0.90"/>
+        <feFuncB type="table" tableValues="0.05 0.18 0.46 0.84"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="dt-slate" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.04 0.18 0.46 0.88"/>
+        <feFuncG type="table" tableValues="0.05 0.26 0.58 0.90"/>
+        <feFuncB type="table" tableValues="0.07 0.36 0.72 0.92"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+</svg>
+
+<div class="shell" id="shell" data-mode="dark" data-grain="film" data-dither="a">
+
+  <!-- TOP COMPARISON CONTROLS -->
+  <div class="toolbar">
+    <div class="tb-group">
+      <button class="tb-btn active" data-route="collage" type="button">Route 2: Scrolling Collage</button>
+      <button class="tb-btn" data-route="doors" type="button">Route 1: Open Doors Noir</button>
+    </div>
+    <div class="tb-group">
+      <button class="tb-btn active" data-mode-btn="dark" type="button">Dark · Gothic</button>
+      <button class="tb-btn" data-mode-btn="light" type="button">Light · Concrete</button>
+      <button class="tb-btn active" data-grain-btn="film" type="button">Film Grain</button>
+      <button class="tb-btn" data-grain-btn="flat" type="button">Flat</button>
+      <button class="tb-btn active" data-dither-btn="a" type="button">A: Dither→Color</button>
+      <button class="tb-btn" data-dither-btn="b" type="button">B: Color→Dither</button>
+    </div>
+  </div>
+
+  <!-- FULL HOMEPAGE PREVIEW -->
+  <div class="site">
+    <div class="film-grain"></div>
+
+    <!-- Site Navigation -->
+    <header class="site-nav">
+      <span class="brand">drdimg // dublin</span>
+      <nav class="nav-links">
+        <span>Photos</span>
+        <span>Labs</span>
+        <span>Essays</span>
+        <span>About</span>
+      </nav>
+    </header>
+
+    <!-- ══ HERO A: ROUTE 2 — RE-IMAGINED SCROLLING COLLAGE ══ -->
+    <section class="hero-collage" id="hero-collage">
+      <div class="dirty-wash wash-hero"></div>
+
+      <div class="hc-grid">
+        <!-- Main architectural frame -->
+        <div class="hc-main-photo dither-trigger">
+          <div class="dither-wrap" data-tone="ochre" style="height:100%">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Buildings/DSCF4126.jpg" alt="Buildings at dusk">
+          </div>
+          <span class="hc-exif">01 // DSCF4126 · X100F · BUILDINGS</span>
+        </div>
+
+        <!-- Overlapping Quiet Gothic Headline Slab -->
+        <div class="hc-title">
+          <div class="hc-kicker">
+            <span>Dublin · Photography &amp; Data</span>
+            <span>2026 Archive</span>
+          </div>
+          <h1>Putting <em>data</em><br>in the frame.</h1>
+          <p class="hc-sub">Nocturnal street photography, interactive Irish tax &amp; civic labs, and long-form essays on housing and economics.</p>
+        </div>
+
+        <!-- Secondary B&W inset -->
+        <div class="hc-inset-photo dither-trigger">
+          <div class="dither-wrap" data-tone="slate">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/BnW/DSCF5595.jpg" alt="Black and white motion">
+          </div>
+          <div class="hc-inset-cap">
+            <span>B&amp;W // Motion</span>
+            <span>Hover → Color</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Equal-billing index anchor bar -->
+      <div class="pillar-index">
+        <div class="pillar-cell">
+          <span><i class="dot" style="background:var(--oxblood)"></i><b>01 Labs</b></span>
+          <span>14 Interactive ↓</span>
+        </div>
+        <div class="pillar-cell">
+          <span><i class="dot" style="background:var(--emerald)"></i><b>02 Writing</b></span>
+          <span>5 Essays ↓</span>
+        </div>
+        <div class="pillar-cell">
+          <span><i class="dot" style="background:var(--sodium)"></i><b>03 Albums</b></span>
+          <span>11 Sets ↓</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ HERO B: ROUTE 1 — OPEN DOORS NOIR (Interactive) ══ -->
+    <section class="hero-doors hidden" id="hero-doors">
+      <!-- Door 01: Photographs -->
+      <div class="door open" data-door="0">
+        <div class="door-bg dither-trigger">
+          <div class="dither-wrap" data-tone="ochre">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Buildings/DSCF4126.jpg" alt="Buildings">
+          </div>
+        </div>
+        <div class="door-scrim"></div>
+        <div class="door-tab">
+          <span class="door-num">01</span>
+          <span class="door-vert">Photographs</span>
+        </div>
+        <div class="door-body">
+          <div class="door-k">01 // Photographs · 11 Albums</div>
+          <div class="door-h">Putting <em>data</em> in the frame.</div>
+          <p class="door-p">Photographs, essays, and small interactive labs from Dublin. Hover any frame to develop full color; click the closed doors to switch.</p>
+        </div>
+      </div>
+
+      <!-- Door 02: Essays -->
+      <div class="door" data-door="1" style="background:var(--surface)">
+        <div class="door-bg">
+          <div class="door-bg-grad wash-writing"></div>
+        </div>
+        <div class="door-tab">
+          <span class="door-num">02</span>
+          <span class="door-vert">Essays</span>
+        </div>
+        <div class="door-body">
+          <div class="door-k" style="color:var(--emerald)">02 // Latest Essay · 8 min</div>
+          <div class="door-h">Why Ireland’s Economy Eats Its Own <em>Savings</em></div>
+          <p class="door-p">When property absorbs every spare euro, productive capital dries up. Click through to the full economics dossier.</p>
+        </div>
+      </div>
+
+      <!-- Door 03: Labs (with note pointing to live interactive widget right below!) -->
+      <div class="door" data-door="2" style="background:var(--surface)">
+        <div class="door-bg">
+          <div class="door-bg-grad wash-labs"></div>
+        </div>
+        <div class="door-tab">
+          <span class="door-num">03</span>
+          <span class="door-vert">Labs</span>
+        </div>
+        <div class="door-body">
+          <div class="door-k" style="color:var(--oxblood)">03 // Interactive Lab · Purchase Tax 2026</div>
+          <div class="door-h">How long do you work for <em id="door-item-name">a pint</em>?</div>
+          <p class="door-p">In the full Open Doors implementation, the live purchase-tax widget below sits right inside this panel alongside the headline.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION 01: INTERACTIVE LABS (EQUAL FULL WEIGHT!) ══ -->
+    <section class="sec">
+      <div class="dirty-wash wash-labs"></div>
+
+      <div class="sec-head">
+        <div class="sec-title">
+          <span class="sec-num">01</span>
+          <h2>Interactive Labs</h2>
+        </div>
+        <span class="sec-meta">Live Irish Tax Engine · 14 Tools →</span>
+      </div>
+
+      <div class="labs-stage">
+        <div class="labs-pitch">
+          <div>
+            <span class="k">Live Lab · Purchase Tax Time 2026</span>
+            <h3>How long do you work for <em id="lab-item-name">a pint</em>?</h3>
+            <p>Pick an everyday item and drag your gross salary. Counts both the VAT/excise inside the sticker price and the PAYE, USC &amp; PRSI you earned to pay it.</p>
+          </div>
+          <span class="cta">Open Full Lab →</span>
+        </div>
+
+        <!-- REAL INTERACTIVE TAX WIDGET -->
+        <div class="tax-widget" id="tax-widget">
+          <div class="tw-items" role="radiogroup" aria-label="Choose an item">
+            <button class="tw-item" data-idx="0" type="button">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-purchase-tax-time-2026/roll.webp" alt="Roll">
+              <span>Roll €6</span>
+            </button>
+            <button class="tw-item on" data-idx="1" type="button">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-purchase-tax-time-2026/pint.webp" alt="Pint">
+              <span>Pint €6.50</span>
+            </button>
+            <button class="tw-item" data-idx="2" type="button">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-purchase-tax-time-2026/petrol.webp" alt="Petrol">
+              <span>Petrol €108</span>
+            </button>
+            <button class="tw-item" data-idx="3" type="button">
+              <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-purchase-tax-time-2026/camera.webp" alt="Camera">
+              <span>Camera €1.6k</span>
+            </button>
+          </div>
+
+          <label class="tw-slider-row">
+            <span>Salary</span>
+            <input id="salary-range" type="range" min="25000" max="180000" step="1000" value="60000">
+            <output id="salary-out">€60,000</output>
+          </label>
+
+          <div class="tw-answer">
+            <div class="tw-big">
+              <b id="tw-time">18 min</b>
+              <span id="tw-sub">of work. 8 min of that is tax (44%).</span>
+            </div>
+            <div class="tw-bar">
+              <i class="b-item" id="b-item" style="width:56%"></i>
+              <i class="b-vat" id="b-vat" style="width:18%"></i>
+              <i class="b-inc" id="b-inc" style="width:26%"></i>
+            </div>
+            <div class="tw-legend">
+              <span><i style="background:var(--ink)"></i>Item <b id="l-item">€4.73</b></span>
+              <span><i style="background:var(--oxblood)"></i>VAT &amp; Duty <b id="l-vat">€1.77</b></span>
+              <span><i style="background:var(--sodium)"></i>Income Tax <b id="l-inc">€2.10</b></span>
+            </div>
+            <p class="tw-equiv" id="tw-equiv">That tax pays for about <b>4.2 minutes</b> of a nurse’s time.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Asymmetric Lab Bento (Dither -> Color) -->
+      <div class="labs-subgrid">
+        <div class="lab-card dither-trigger">
+          <div class="dither-wrap" data-tone="oxblood">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/posters/transit-theogony/left-to-right/detail-1.webp" alt="Transit Theogony">
+          </div>
+          <div class="lab-card-body">
+            <div class="lab-card-k">Poster · Map</div>
+            <div class="lab-card-t">Transit Theogony</div>
+          </div>
+        </div>
+
+        <div class="lab-card dither-trigger">
+          <div class="dither-wrap" data-tone="slate">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/three-stations/thumbnail.webp" alt="Three Stations">
+          </div>
+          <div class="lab-card-body">
+            <div class="lab-card-k">Dublin · Transit</div>
+            <div class="lab-card-t">Three Stations</div>
+          </div>
+        </div>
+
+        <div class="lab-card dither-trigger">
+          <div class="dither-wrap" data-tone="ochre">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/labs/irish-budget-quiz/cover.webp" alt="Irish Budget Quiz">
+          </div>
+          <div class="lab-card-body">
+            <div class="lab-card-k">Civics · Quiz</div>
+            <div class="lab-card-t">Irish Budget €100bn</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION 02: WRITING DOSSIER ══ -->
+    <section class="sec">
+      <div class="dirty-wash wash-writing"></div>
+
+      <div class="sec-head">
+        <div class="sec-title">
+          <span class="sec-num">02</span>
+          <h2>Writing</h2>
+        </div>
+        <span class="sec-meta">Economics &amp; Housing · Hover Plates to Develop →</span>
+      </div>
+
+      <!-- Overlapping Lead Essay Spread -->
+      <div class="writing-lead dither-trigger">
+        <div class="wl-art dither-wrap" data-tone="emerald">
+          <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/blog/ireland-property-economy/cover.webp" alt="Savings eater">
+        </div>
+        <div class="wl-card">
+          <div class="wl-k">
+            <span>Featured Essay · Economics</span>
+            <span>8 Min Read</span>
+          </div>
+          <h3>Why Ireland’s Economy Eats Its Own Savings</h3>
+          <p>When residential property becomes the default store of wealth, productive investment gets squeezed out and wages chase an ever-rising floor.</p>
+        </div>
+      </div>
+
+      <!-- 3 Essay Cards -->
+      <div class="essay-row">
+        <div class="essay-mini dither-trigger">
+          <div class="dither-wrap" data-tone="emerald">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/blog/ireland-housing-market/cover.webp" alt="Housing vice">
+          </div>
+          <div class="essay-mini-body">
+            <div class="essay-mini-k">Housing · 11 min</div>
+            <div class="essay-mini-t">The Wage Vice: Irish Affordability</div>
+          </div>
+        </div>
+
+        <div class="essay-mini dither-trigger">
+          <div class="dither-wrap" data-tone="slate">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/blog/software-costs-approach-zero/cover.webp" alt="Software costs">
+          </div>
+          <div class="essay-mini-body">
+            <div class="essay-mini-k">Technology · 7 min</div>
+            <div class="essay-mini-t">When Software Costs Approach Zero</div>
+          </div>
+        </div>
+
+        <div class="essay-mini dither-trigger">
+          <div class="dither-wrap" data-tone="ochre">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/blog/dunbars-number/cover.webp" alt="Dunbar">
+          </div>
+          <div class="essay-mini-body">
+            <div class="essay-mini-k">Systems · 9 min</div>
+            <div class="essay-mini-t">Dunbar’s Number Revisited</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION 03: DARKROOM PHOTOGRAPHY STRIP ══ -->
+    <section class="sec" style="padding-bottom:18px">
+      <div class="sec-head">
+        <div class="sec-title">
+          <span class="sec-num">03</span>
+          <h2>Photography</h2>
+        </div>
+        <span class="sec-meta">11 Albums · Hover Any Print to Develop →</span>
+      </div>
+
+      <div class="photo-strip">
+        <div class="album-card dither-trigger">
+          <div class="dither-wrap" data-tone="ochre">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Buildings/DSCF4126.jpg" alt="Buildings">
+          </div>
+          <div class="album-lbl"><b>Buildings</b><span>24</span></div>
+        </div>
+
+        <div class="album-card dither-trigger">
+          <div class="dither-wrap" data-tone="oxblood">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Faves/DSCF0578.jpg" alt="Night Portraits">
+          </div>
+          <div class="album-lbl"><b>Portraits</b><span>38</span></div>
+        </div>
+
+        <div class="album-card dither-trigger">
+          <div class="dither-wrap" data-tone="slate">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/BnW/DSCF5595.jpg" alt="Black and White">
+          </div>
+          <div class="album-lbl"><b>Black &amp; White</b><span>31</span></div>
+        </div>
+
+        <div class="album-card dither-trigger">
+          <div class="dither-wrap" data-tone="emerald">
+            <img src="/media/ivan/58B23B97B23B7918/Users/Admin/Projects/personal-site/public/photos/Faves/DSCF8848.jpg" alt="Minimal">
+          </div>
+          <div class="album-lbl"><b>Minimal</b><span>19</span></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>© 2026 DRDIMG</span>
+      <span>PHOTOGRAPHY &amp; DATA — DUBLIN, IRELAND</span>
+    </footer>
+  </div>
+</div>
+
+<script>
+  const shell = document.getElementById('shell');
+  const heroCollage = document.getElementById('hero-collage');
+  const heroDoors = document.getElementById('hero-doors');
+
+  // Route Toggle (Collage vs Open Doors)
+  document.querySelectorAll('[data-route]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = btn.dataset.route;
+      document.querySelectorAll('[data-route]').forEach(b => b.classList.toggle('active', b === btn));
+      heroCollage.classList.toggle('hidden', r !== 'collage');
+      heroDoors.classList.toggle('hidden', r !== 'doors');
+    });
+  });
+
+  // Theme Toggle (Dark Gothic vs Light Concrete)
+  document.querySelectorAll('[data-mode-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      shell.dataset.mode = btn.dataset.modeBtn;
+      document.querySelectorAll('[data-mode-btn]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Organic Film Grain vs Flat Toggle
+  document.querySelectorAll('[data-grain-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      shell.dataset.grain = btn.dataset.grainBtn;
+      document.querySelectorAll('[data-grain-btn]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Dither Direction Toggle (A: Dither->Color vs B: Color->Dither)
+  document.querySelectorAll('[data-dither-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      shell.dataset.dither = btn.dataset.ditherBtn;
+      document.querySelectorAll('[data-dither-btn]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Interactive Open Doors
+  document.querySelectorAll('.door').forEach(door => {
+    door.addEventListener('click', () => {
+      document.querySelectorAll('.door').forEach(d => d.classList.toggle('open', d === door));
+    });
+  });
+
+  // ── Real 2026 Irish Purchase-Tax Math (from PurchaseWidget.tsx) ──
+  const RULES = {
+    srcop: 44000, credits: 4000, uscExempt: 13000,
+    uscBands: [12012, 28700, 70044], uscRates: [0.005, 0.02, 0.03, 0.08],
+    prsiRate: 0.0435, prsiThreshold: 18304,
+  };
+  const HOURS_PER_YEAR = 37.5 * 52;
+  const ITEMS = [
+    { name: 'a chicken fillet roll', price: 6, vat: 0.135, fixed: 0 },
+    { name: 'a pint', price: 6.5, vat: 0.23, fixed: 0.55 },
+    { name: 'a tank of petrol', price: 108, vat: 0.23, fixed: 33 },
+    { name: 'a new camera', price: 1600, vat: 0.23, fixed: 0 },
+  ];
+
+  let activeIdx = 1;
+  const salaryRange = document.getElementById('salary-range');
+  const salaryOut = document.getElementById('salary-out');
+
+  function incomeTax(gross) {
+    const paye = Math.max(0, (gross <= RULES.srcop ? gross * 0.2 : RULES.srcop * 0.2 + (gross - RULES.srcop) * 0.4) - RULES.credits);
+    const [b1, b2, b3] = RULES.uscBands;
+    const [r1, r2, r3, r4] = RULES.uscRates;
+    let usc = 0;
+    if (gross > RULES.uscExempt) {
+      usc = Math.min(gross, b1) * r1 + Math.max(0, Math.min(gross, b2) - b1) * r2 +
+            Math.max(0, Math.min(gross, b3) - b2) * r3 + Math.max(0, gross - b3) * r4;
+    }
+    const prsi = gross > RULES.prsiThreshold ? gross * RULES.prsiRate : 0;
+    return paye + usc + prsi;
+  }
+
+  const eur = v => v.toLocaleString('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: v < 100 ? 2 : 0 });
+  const num = v => (v < 10 ? +v.toFixed(1) : Math.round(v)).toLocaleString('en-IE');
+  function workTime(h) {
+    if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`;
+    if (h < 24) return `${h.toFixed(h < 10 ? 1 : 0)} h`;
+    return `${(h / 7.5).toFixed(1)} days`;
+  }
+
+  function updateTax() {
+    const gross = +salaryRange.value;
+    const item = ITEMS[activeIdx];
+    const netRate = (gross - incomeTax(gross)) / gross;
+    const hourly = gross / HOURS_PER_YEAR;
+    const vat = item.vat ? item.price - item.price / (1 + item.vat) : 0;
+    const purchaseTax = vat + item.fixed;
+    const grossNeeded = item.price / Math.max(netRate, 0.01);
+    const incTax = grossNeeded - item.price;
+    const totalTax = purchaseTax + incTax;
+    const pre = item.price - purchaseTax;
+
+    salaryOut.textContent = eur(gross);
+    document.getElementById('lab-item-name').textContent = item.name;
+    document.getElementById('door-item-name').textContent = item.name;
+    document.getElementById('tw-time').textContent = workTime(grossNeeded / hourly);
+    document.getElementById('tw-sub').textContent = `of work. ${workTime(totalTax / hourly)} of that is tax (${Math.round((totalTax / grossNeeded) * 100)}%).`;
+    document.getElementById('b-item').style.width = `${(pre / grossNeeded) * 100}%`;
+    document.getElementById('b-vat').style.width = `${(purchaseTax / grossNeeded) * 100}%`;
+    document.getElementById('b-inc').style.width = `${(incTax / grossNeeded) * 100}%`;
+    document.getElementById('l-item').textContent = eur(pre);
+    document.getElementById('l-vat').textContent = eur(purchaseTax);
+    document.getElementById('l-inc').textContent = eur(incTax);
+    document.getElementById('tw-equiv').innerHTML = totalTax < 25
+      ? `That tax pays for about <b>${num(totalTax / (55 / 60))} minutes</b> of a nurse’s time.`
+      : `That tax covers about <b>${num(totalTax / 60)} subsidised GP visits</b>.`;
+  }
+
+  document.querySelectorAll('.tw-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeIdx = +btn.dataset.idx;
+      document.querySelectorAll('.tw-item').forEach(b => b.classList.toggle('on', b === btn));
+      updateTax();
+    });
+  });
+
+  salaryRange.addEventListener('input', updateTax);
+  updateTax();
+</script>
+</body>
+</html>
