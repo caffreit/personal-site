@@ -1,4 +1,4 @@
-import { liveCheckoutReady } from './posterMode';
+import { isLiveStripeKey, liveCheckoutReady } from './posterMode';
 // Server-side Stripe poster catalogue. Never accept Price IDs or amounts from a browser.
 export type PosterId = "greek-theogony" | "transit-theogony";
 export type PosterPrice = { amount: number; currency: string };
@@ -40,7 +40,7 @@ export async function readConfiguredPosterPrice(posterId:PosterId,variantId:stri
     ? PRICE_IDS[posterId][variantId]
     : undefined;
   const secret = process.env.STRIPE_SECRET_KEY;
-  if (!priceId || !/^price_[A-Za-z0-9_]+$/.test(priceId) || !(process.env.VERCEL_ENV==="preview"&&secret?.startsWith("sk_test_") || process.env.VERCEL_ENV==="production"&&process.env.POSTER_ENABLE_LIVE_PROVIDER_READS==="true"&&secret?.startsWith("sk_live_") || liveCheckoutReady())) return null;
+  if (!priceId || !/^price_[A-Za-z0-9_]+$/.test(priceId) || !(process.env.VERCEL_ENV==="preview"&&secret?.startsWith("sk_test_") || process.env.VERCEL_ENV==="production"&&process.env.POSTER_ENABLE_LIVE_PROVIDER_READS==="true"&&isLiveStripeKey(secret) || liveCheckoutReady())) return null;
 
   try {
     const response = await request(

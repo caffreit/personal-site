@@ -1,4 +1,4 @@
-import { liveFulfilmentReady, modeForDeployment, posterDatabaseUrl, sessionMatchesMode } from "@/lib/posterMode";
+import { isLiveStripeKey, liveFulfilmentReady, modeForDeployment, posterDatabaseUrl, sessionMatchesMode } from "@/lib/posterMode";
 import { processPosterEmails } from "@/lib/posterEmailQueue";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     if (session?.payment_status === "paid") {
       const mode=modeForDeployment();
       if(!mode||event.livemode!==(mode==="live")||!sessionMatchesMode(session.id,mode))return new Response("Payment mode mismatch",{status:400});
-      if(mode==="live"&&(!posterDatabaseUrl()||!process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_")))return new Response("Production order processing unavailable",{status:503});
+      if(mode==="live"&&(!posterDatabaseUrl()||!isLiveStripeKey(process.env.STRIPE_SECRET_KEY)))return new Response("Production order processing unavailable",{status:503});
       if (!session.metadata?.poster_id) return NextResponse.json({ received: true });
       try {
         const created = await recordPaidPosterOrder(session);

@@ -28,9 +28,13 @@ export function posterDatabaseUrl(e:Env=envDefault()){
   if(e.VERCEL_ENV==="production"&&flag(e,"POSTER_LIVE_CONFIG_VERIFIED")&&present(e.POSTER_LIVE_DATABASE_URL)&&e.POSTER_LIVE_DATABASE_URL!==e.DATABASE_URL)return e.POSTER_LIVE_DATABASE_URL;
   return undefined;
 }
+// Restricted server-side Stripe keys are supported without relaxing the live/test boundary.
+export function isLiveStripeKey(value:unknown):value is string {
+  return typeof value==="string" && /^(?:sk|rk)_live_[A-Za-z0-9_]+$/.test(value);
+}
 export function liveFulfilmentReady(e:Env=envDefault()){
   return e.VERCEL_ENV==="production" && flag(e,"POSTER_LIVE_CONFIG_VERIFIED") && flag(e,"PRODIGI_ENABLE_LIVE_FULFILMENT") &&
-    Boolean(liveProviderKey(e)&&posterDatabaseUrl(e)) && e.STRIPE_SECRET_KEY?.startsWith("sk_live_")===true;
+    Boolean(liveProviderKey(e)&&posterDatabaseUrl(e)) && isLiveStripeKey(e.STRIPE_SECRET_KEY);
 }
 export function liveWebhookReady(e:Env=envDefault()){
   return e.VERCEL_ENV==="production"&&flag(e,"POSTER_LIVE_CONFIG_VERIFIED")&&flag(e,"POSTER_ENABLE_LIVE_WEBHOOK")&&

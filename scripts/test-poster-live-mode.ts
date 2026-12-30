@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { allowedPosterCountry, liveCheckoutReady, liveFulfilmentReady, liveProviderKey, liveWebhookReady, liveEmailReady, posterDatabaseUrl, sessionMatchesMode } from "../src/lib/posterMode";
+import { isLiveStripeKey, allowedPosterCountry, liveCheckoutReady, liveFulfilmentReady, liveProviderKey, liveWebhookReady, liveEmailReady, posterDatabaseUrl, sessionMatchesMode } from "../src/lib/posterMode";
 import { buildV5Request, createProdigiV5Submit, sandboxV5Key, probeV5Sandbox } from "../src/lib/prodigiV5";
 import { sendPosterEmail } from "../src/lib/posterEmailTransport";
 import { createHash } from "node:crypto";
@@ -16,6 +16,11 @@ async function main(){
     PRODIGI_V5_ASSET_GREEK_THEOGONY:"fixture-asset1",PRODIGI_V5_ASSET_TRANSIT_THEOGONY:"fixture-asset2",
     PRODIGI_V5_HASH_GREEK_THEOGONY:"a".repeat(64),PRODIGI_V5_HASH_TRANSIT_THEOGONY:"b".repeat(64)};
   assert.ok(liveCheckoutReady(e));
+  assert.ok(liveCheckoutReady({...e,STRIPE_SECRET_KEY:"rk_live_fixture"}));
+  for(const key of ["rk_test_fixture","sk_test_fixture","pk_live_fixture","rk_live_","sk_live_",undefined]){
+    assert.ok(!isLiveStripeKey(key));
+    assert.ok(!liveCheckoutReady({...e,STRIPE_SECRET_KEY:key}));
+  }
   for(const key of ["POSTER_LIVE_CONFIG_VERIFIED","STRIPE_ENABLE_LIVE_PAYMENTS","PRODIGI_ENABLE_LIVE_FULFILMENT","POSTER_ENABLE_LIVE_EMAILS","POSTER_ENABLE_LIVE_WEBHOOK","POSTER_LIVE_TAX_MODE","POSTER_LIVE_DATABASE_URL","PRODIGI_LIVE_API_KEY","PRODIGI_V5_HASH_GREEK_THEOGONY","POSTER_LIVE_COUNTRIES","STRIPE_WEBHOOK_SECRET"])assert.ok(!liveCheckoutReady({...e,[key]:undefined}),key);
   assert.ok(!liveCheckoutReady({...e,VERCEL_ENV:"preview"}));
   assert.ok(!liveCheckoutReady({...e,STRIPE_SECRET_KEY:"sk_test_fixture"}));
@@ -32,7 +37,21 @@ async function main(){
   assert.ok(!sessionMatchesMode("cs_test_fixture","live"));
   assert.ok(!allowedPosterCountry("JP",e));
   assert.ok(!allowedPosterCountry("GB",{...e,POSTER_LIVE_COUNTRIES:"IE"}));
-  Object.assign(process.env,e);
+  Object.assign(process.env,e,{STRIPE_SECRET_KEY:"rk_live_fixture"});
+  const {readConfiguredPosterPrice}=await import("../src/lib/stripePosterCheckout");
+  let priceReads=0;
+  const priceMock:typeof fetch=async(url,init)=>{
+    priceReads++;
+    assert.equal(String(url),"https://api.stripe.com/v1/prices/price_fixture1");
+    assert.equal(new Headers(init?.headers).get("Authorization"),"Bearer rk_live_fixture");
+    return Response.json({id:"price_fixture1",livemode:true,active:true,type:"one_time",currency:"eur",unit_amount:2000});
+  };
+  assert.deepEqual(await readConfiguredPosterPrice("greek-theogony","translucent",priceMock),{id:"price_fixture1",amount:2000,currency:"EUR"});
+  assert.equal(priceReads,1);
+  process.env.STRIPE_SECRET_KEY="rk_test_fixture";
+  assert.equal(await readConfiguredPosterPrice("greek-theogony","translucent",priceMock),null);
+  assert.equal(priceReads,1);
+  process.env.STRIPE_SECRET_KEY="rk_live_fixture";
   assert.throws(sandboxV5Key);
   let calls=0;
   await assert.rejects(probeV5Sandbox(async()=>{calls++;throw Error("unexpected");}));
