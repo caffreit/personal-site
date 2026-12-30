@@ -1,4 +1,4 @@
-import { posterGallery, printMockupGallery, type GenealogyPosterVariant } from "./posterProducts";
+import { printMockupGallery, type GenealogyPosterVariant } from "./posterProducts";
 
 export const TRANSIT_THEOGONY_VARIANTS: [GenealogyPosterVariant, ...GenealogyPosterVariant[]] = [
   {
@@ -14,7 +14,7 @@ export const TRANSIT_THEOGONY_VARIANTS: [GenealogyPosterVariant, ...GenealogyPos
     label: "Left to right",
     blurb: "Follow the lineages across the sheet, from Chaos to the Olympians. Generation bands give this landscape map its rhythm.",
     orientation: "landscape",
-    gallery: posterGallery("/posters/transit-theogony/left-to-right"),
+    gallery: printMockupGallery("/posters/transit-theogony/left-to-right"),
     order: { status: "coming-soon" },
   },
 ];

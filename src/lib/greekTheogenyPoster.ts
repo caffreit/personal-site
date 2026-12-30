@@ -1,4 +1,4 @@
-import { posterGallery, printMockupGallery, type GenealogyPosterVariant } from "./posterProducts";
+import { printMockupGallery, type GenealogyPosterVariant } from "./posterProducts";
 
 export const GREEK_THEOGONY_VARIANTS: [GenealogyPosterVariant, ...GenealogyPosterVariant[]] = [
   {
@@ -14,7 +14,7 @@ export const GREEK_THEOGONY_VARIANTS: [GenealogyPosterVariant, ...GenealogyPoste
     label: "Frameless outlines",
     blurb: "Crisp outlines trace the divine family, with colour grouping the gods and their lineages. Printed on a white background.",
     orientation: "portrait",
-    gallery: posterGallery("/posters/greek-theogony/outlines"),
+    gallery: printMockupGallery("/posters/greek-theogony/outlines"),
     order: { status: "coming-soon" },
   },
 ];
