@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amsterdam Canal Light — shop.drdimg.com</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,300;1,6..72,400&family=Space+Grotesk:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --paper: #FAF7F1; --ink: #1C1B18; --muted: rgba(28,27,24,0.62); --rule: #E8E1D5; --body: #3a3833;
+    --yellow: #F4CA16; --emerald: #0A5C36; --nav-bg: rgba(250,247,241,.92); --stage-bg: #EFEAE0;
+    --sans: 'Space Grotesk', sans-serif; --mono: 'Geist Mono', monospace; --serif: 'Newsreader', Georgia, serif;
+    --ease: cubic-bezier(.25,1,.5,1); --head: 61px;
+  }
+  html.dark {
+    --paper: #0E0D0B; --ink: #F2EEE6; --muted: rgba(242,238,230,.6); --rule: #26241F; --body: #CFCAC0;
+    --nav-bg: rgba(14,13,11,.92); --stage-bg: #171613;
+  }
+  body { background: var(--paper); color: var(--ink); font-family: var(--serif); transition: background .35s, color .35s; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+
+  header { position: sticky; top: 0; z-index: 50; background: var(--nav-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--rule); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: var(--head); gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-family: var(--sans); font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }
+  .brand i { width: 16px; height: 16px; background: var(--yellow); display: inline-block; }
+  .brand small { font-family: var(--mono); font-weight: 400; font-size: .68rem; color: var(--muted); padding-left: 10px; border-left: 1px solid var(--rule); }
+  nav { display: flex; align-items: center; gap: 28px; font-family: var(--sans); font-size: .74rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  nav a:hover, nav a.on { color: var(--ink); }
+  .head-right { display: flex; align-items: center; gap: 10px; }
+  .theme-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--rule); display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+  .bag-btn { font-family: var(--mono); font-size: .71rem; text-transform: uppercase; letter-spacing: .12em; padding: 8px 14px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); }
+  .bag-btn b { color: var(--yellow); }
+
+  .crumb { padding: 26px 0 22px; font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  .crumb a:hover { color: var(--ink); }
+
+  .pdp { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, .95fr); gap: 60px; align-items: start; padding-bottom: 76px; }
+
+  .stage-box { position: relative; aspect-ratio: 4/3.6; background: var(--stage-bg); border: 1px solid var(--rule); display: flex; align-items: center; justify-content: center; padding: 36px; overflow: hidden; }
+  .stage-mat { background: #FFFFFF; padding: 22px; box-shadow: 0 28px 56px -24px rgba(0,0,0,.38), 0 2px 6px rgba(0,0,0,.1); max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center; transition: all .45s var(--ease); }
+  .stage-mat.framed { border: 10px solid #1C1B18; padding: 26px; }
+  .stage-mat img { max-width: 100%; max-height: 390px; display: block; object-fit: contain; }
+
+  .stage-detail { display: none; width: 100%; height: 100%; overflow: hidden; }
+  .stage-detail.on { display: block; }
+  .stage-detail img { width: 190%; height: 190%; object-fit: cover; object-position: 62% 42%; display: block; }
+
+  .stage-scale { display: none; position: relative; width: 100%; height: 100%; background: linear-gradient(to bottom, #F6F2EA 0%, #EFEAE0 78%, #DDD5C7 78%, #D6CEBF 100%); color: #1C1B18; align-items: center; justify-content: center; }
+  .stage-scale.on { display: flex; }
+  .scale-frame { background: #fff; padding: 10px; border: 1px solid rgba(28,27,24,.15); box-shadow: 0 22px 42px -18px rgba(28,27,24,.35); margin-bottom: 52px; position: relative; transition: width .5s var(--ease), height .5s var(--ease); display: flex; align-items: center; justify-content: center; }
+  .scale-frame.framed { border: 7px solid #1C1B18; padding: 14px; }
+  .scale-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .scale-dim { position: absolute; bottom: -26px; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: .64rem; background: #FAF7F1; border: 1px solid #E8E1D5; padding: 2px 8px; white-space: nowrap; }
+  .scale-desk { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 64%; height: 84px; border-top: 3px solid #8A7E6E; background: rgba(28,27,24,.04); display: flex; align-items: flex-end; justify-content: center; padding: 8px 14px; font-family: var(--mono); font-size: .6rem; color: rgba(28,27,24,.58); text-transform: uppercase; letter-spacing: .12em; }
+
+  .stage-bar { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .thumbs { display: flex; gap: 8px; }
+  .thumb { border: 1px solid var(--rule); padding: 8px 13px; font-family: var(--mono); font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); transition: border-color .2s, color .2s; }
+  .thumb:hover, .thumb.on { border-color: var(--ink); color: var(--ink); }
+  .thumb.on { box-shadow: inset 0 -2px 0 var(--yellow); }
+  .frame-btn { font-family: var(--mono); font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink); border-bottom: 1.5px solid var(--yellow); padding-bottom: 2px; }
+
+  /* Right Purchase Column — clean, airy, no clutter above title */
+  .buy-col { position: sticky; top: calc(var(--head) + 28px); }
+  .buy-col h1 { font-size: clamp(2.3rem, 3.8vw, 3.2rem); font-weight: 600; letter-spacing: -.028em; line-height: 1.04; }
+  .quote { margin-top: 12px; font-size: 1.12rem; font-style: italic; color: var(--body); line-height: 1.5; }
+
+  .ed-box { margin-top: 24px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .ed-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .68rem; color: var(--muted); margin-bottom: 8px; }
+  .ed-bar { height: 4px; background: var(--rule); overflow: hidden; }
+  .ed-bar i { display: block; width: 80%; height: 100%; background: var(--yellow); }
+
+  .opt-lbl { margin-top: 24px; margin-bottom: 10px; font-family: var(--mono); font-size: .66rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  .size-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .size-tab { border: 1px solid var(--rule); padding: 12px 14px; text-align: left; transition: all .2s; display: flex; justify-content: space-between; align-items: baseline; }
+  .size-tab b { font-family: var(--mono); font-size: .82rem; font-weight: 500; }
+  .size-tab small { font-family: var(--mono); font-size: .66rem; color: var(--muted); }
+  .size-tab.on { border-color: var(--ink); box-shadow: inset 0 -3px 0 var(--yellow); background: color-mix(in oklab, var(--yellow) 9%, var(--paper)); }
+
+  .paper-list { display: flex; flex-direction: column; gap: 8px; }
+  .paper-card { border: 1px solid var(--rule); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; transition: border-color .2s; }
+  .paper-card:hover { border-color: var(--ink); }
+  .paper-card.on { border-color: var(--ink); background: color-mix(in oklab, var(--yellow) 8%, var(--paper)); }
+  .paper-card .left { display: flex; align-items: center; gap: 12px; }
+  .radio { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--muted); display: flex; align-items: center; justify-content: center; flex: none; }
+  .paper-card.on .radio { border-color: var(--ink); }
+  .paper-card.on .radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+  .paper-card h4 { font-size: 1rem; font-weight: 600; line-height: 1.2; }
+  .paper-card p { font-family: var(--mono); font-size: .64rem; color: var(--muted); margin-top: 2px; }
+  .paper-card .add { font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+
+  .price-block { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  .price-block .num { font-size: 2.3rem; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .cta { margin-top: 14px; width: 100%; padding: 15px 20px; background: var(--yellow); color: #1C1B18; border: 1px solid #1C1B18; font-family: var(--sans); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .16em; transition: background .2s, color .2s; }
+  .cta:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  /* Below the Fold */
+  .editorial { border-top: 1px solid var(--rule); padding: 64px 0 76px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 64px; align-items: start; }
+  .sec-tag { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .18em; color: var(--muted); margin-bottom: 18px; }
+  .story p { font-size: 1.14rem; line-height: 1.74; color: var(--body); margin-bottom: 18px; }
+  .story p.lead-p::first-letter { float: left; font-size: 3.8em; line-height: .82; font-weight: 600; margin: .06em .12em 0 0; color: var(--ink); }
+  .spec-dl { border-top: 2px solid var(--ink); }
+  .spec-dl div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: .72rem; }
+  .spec-dl dt { text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  .spec-dl dd { text-align: right; }
+
+  .related { border-top: 1px solid var(--rule); padding: 56px 0 84px; }
+  .rel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 28px; }
+  .rel-head h2 { font-size: 1.9rem; font-weight: 600; }
+  .rel-head a { font-family: var(--sans); font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; border-bottom: 2px solid var(--yellow); padding-bottom: 2px; }
+  .rel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+  .rel-card { border: 1px solid var(--rule); padding: 14px; background: var(--paper); transition: border-color .25s; }
+  .rel-card:hover { border-color: var(--ink); }
+  .rel-card .box { aspect-ratio: 4/3.4; background: #fff; padding: 16px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .rel-card img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .rel-card h3 { font-size: 1.15rem; font-weight: 600; display: flex; justify-content: space-between; }
+
+  /* Drawer */
+  .drawer-back { position: fixed; inset: 0; background: rgba(14,13,11,.55); z-index: 80; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .drawer-back.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--paper); color: var(--ink); z-index: 90; transform: translateX(100%); transition: transform .4s var(--ease); display: flex; flex-direction: column; border-left: 1px solid var(--rule); }
+  .drawer.open { transform: none; }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .14em; }
+  .drawer-body { padding: 20px 24px; flex: 1; overflow-y: auto; }
+  .bag-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
+  .bag-item img { width: 56px; height: 56px; object-fit: contain; background: #EFEAE0; padding: 4px; }
+  .bag-item h5 { font-size: 1rem; font-weight: 600; }
+  .bag-item small { display: block; font-family: var(--mono); font-size: .62rem; color: var(--muted); }
+  .drawer-foot { padding: 18px 24px 22px; border-top: 1px solid var(--rule); }
+  .tot-line { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .74rem; color: var(--muted); margin-bottom: 12px; }
+
+  @media (max-width: 960px) {
+    .pdp, .editorial { grid-template-columns: 1fr; gap: 36px; }
+    .buy-col { position: static; }
+    .rel-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 20px; }
+    nav { display: none; }
+    .stage-bar { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="shop-two-doors-v2.html"><i></i> drdimg <small>shop</small></a>
+    <nav>
+      <a class="on" href="shop-two-doors-v2.html#photographs">Photographs</a>
+      <a href="shop-two-doors-v2.html#posters">Posters &amp; Maps</a>
+      <a href="home-6-open-doors.html">drdimg.com ↗</a>
+    </nav>
+    <div class="head-right">
+      <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">☾</button>
+      <button class="bag-btn" id="openBagBtn">Bag (<b id="bagCount">0</b>)</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="crumb"><a href="shop-two-doors-v2.html#photographs">← Photographs</a></div>
+
+  <section class="pdp">
+    <div>
+      <div class="stage-box">
+        <div class="stage-mat" id="viewPrint">
+          <img src="../public/photos/Faves/DSCF3535.jpg" alt="Amsterdam Canal Light">
+        </div>
+        <div class="stage-detail" id="viewDetail">
+          <img src="../public/photos/Faves/DSCF3535.jpg" alt="Detail">
+        </div>
+        <div class="stage-scale" id="viewScale">
+          <div class="scale-frame" id="scaleFrame" style="width:196px;height:156px;">
+            <img src="../public/photos/Faves/DSCF3535.jpg" alt="">
+            <span class="scale-dim" id="scaleDim">40 × 60 cm</span>
+          </div>
+          <div class="scale-desk">140 cm desk</div>
+        </div>
+      </div>
+
+      <div class="stage-bar">
+        <div class="thumbs">
+          <button class="thumb on" data-v="print">Print</button>
+          <button class="thumb" data-v="detail">Detail</button>
+          <button class="thumb" data-v="scale">On the wall</button>
+        </div>
+        <button class="frame-btn" id="frameToggle" type="button">Preview in black frame</button>
+      </div>
+    </div>
+
+    <aside class="buy-col">
+      <h1>Amsterdam Canal Light</h1>
+      <p class="quote">“Some moments refuse to be ordinary. This was one of them — fleeting, luminous, almost defiant in its beauty.”</p>
+
+      <div class="ed-box">
+        <div class="ed-top"><span>Edition of 5</span><span>4 sold · 1 left</span></div>
+        <div class="ed-bar"><i></i></div>
+      </div>
+
+      <div class="opt-lbl">Size</div>
+      <div class="size-tabs" id="sizeTabs">
+        <button class="size-tab on" data-i="0"><b>40 × 60 cm</b></button>
+        <button class="size-tab" data-i="1"><b>50 × 70 cm</b><small>+€50</small></button>
+      </div>
+
+      <div class="opt-lbl">Paper</div>
+      <div class="paper-list" id="paperList">
+        <button class="paper-card on" data-i="0">
+          <div class="left"><span class="radio"></span><div><h4>Hahnemühle Baryta Satin</h4><p>330 gsm · Semi-gloss</p></div></div>
+        </button>
+        <button class="paper-card" data-i="1">
+          <div class="left"><span class="radio"></span><div><h4>Hahnemühle Photo Rag</h4><p>308 gsm · Matte cotton</p></div></div>
+        </button>
+        <button class="paper-card" data-i="2">
+          <div class="left"><span class="radio"></span><div><h4>Canson Platine Fibre</h4><p>310 gsm · Pearl</p></div></div>
+          <span class="add">+€15</span>
+        </button>
+      </div>
+
+      <div class="price-block">
+        <span class="num" id="priceNum">€280</span>
+      </div>
+
+      <button class="cta" id="addBtn">Add to bag</button>
+    </aside>
+  </section>
+
+  <section class="editorial">
+    <div class="story">
+      <div class="sec-tag">The Photograph</div>
+      <p class="lead-p">Captured along Amsterdam’s canals in late afternoon winter light. Printed on Baryta satin, the reflections take on a quiet darkroom luminosity without harsh surface glare.</p>
+      <p>Every print is produced with archival pigment inks rated for over a century of colour permanence, sold unframed with a 2 cm white handling border.</p>
+    </div>
+    <div>
+      <div class="sec-tag">Specifications</div>
+      <dl class="spec-dl">
+        <div><dt>Location</dt><dd>Amsterdam</dd></div>
+        <div><dt>Edition</dt><dd>Limited to 5</dd></div>
+        <div><dt>Size</dt><dd id="specSize">40 × 60 cm</dd></div>
+        <div><dt>Paper</dt><dd id="specPaper">Hahnemühle Baryta 330 gsm</dd></div>
+        <div><dt>Format</dt><dd>Unframed · 2 cm border</dd></div>
+        <div><dt>Certificate</dt><dd>Signed &amp; numbered</dd></div>
+        <div><dt>Shipping</dt><dd>Tracked worldwide · 3–5 days</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="related">
+    <div class="rel-head">
+      <h2>More in the shop</h2>
+      <a href="shop-two-doors-v2.html">All works →</a>
+    </div>
+    <div class="rel-grid">
+      <a class="rel-card" href="shop-pdp-photo.html">
+        <div class="box"><img src="../public/photos/BnW/000226840017.jpg" alt=""></div>
+        <h3><span>Lambay Island</span><span>€210</span></h3>
+      </a>
+      <a class="rel-card" href="shop-pdp-photo.html">
+        <div class="box"><img src="../public/photos/Faves/DSCF6615.jpg" alt=""></div>
+        <h3><span>Before the Crowds</span><span>€250</span></h3>
+      </a>
+      <a class="rel-card" href="shop-pdp-poster.html">
+        <div class="box" style="background:#ececec;"><img src="../public/posters/transit-theogony/ring/head-on.webp" alt=""></div>
+        <h3><span>Transit Theogony</span><span>€45</span></h3>
+      </a>
+    </div>
+  </section>
+</div>
+
+<div class="drawer-back" id="drawerBack"></div>
+<aside class="drawer" id="bagDrawer">
+  <div class="drawer-head"><span>Bag</span><button id="closeBagBtn">Close ✕</button></div>
+  <div class="drawer-body" id="bagItems"></div>
+  <div class="drawer-foot">
+    <div class="tot-line"><span>Subtotal</span><span id="subVal">€0.00</span></div>
+    <a class="cta" href="shop-two-doors-v2.html" style="display:block;text-align:center;">Checkout in bag →</a>
+  </div>
+</aside>
+
+<script>
+  const themeBtn = document.getElementById('themeBtn');
+  if (localStorage.getItem('drdimg_shop_theme') === 'dark') { document.documentElement.classList.add('dark'); themeBtn.textContent = '☀'; }
+  themeBtn.onclick = () => {
+    const d = document.documentElement.classList.toggle('dark');
+    themeBtn.textContent = d ? '☀' : '☾';
+    localStorage.setItem('drdimg_shop_theme', d ? 'dark' : 'light');
+  };
+
+  const SIZES = [{ l:'40 × 60 cm', add:0, w:196, h:156 }, { l:'50 × 70 cm', add:50, w:238, h:188 }];
+  const PAPERS = [{ l:'Hahnemühle Baryta 330 gsm', add:0 }, { l:'Hahnemühle Photo Rag 308 gsm', add:0 }, { l:'Canson Platine 310 gsm', add:15 }];
+  let sIdx = 0, pIdx = 0;
+
+  function sync() {
+    const total = 280 + SIZES[sIdx].add + PAPERS[pIdx].add;
+    document.getElementById('priceNum').textContent = '€' + total;
+    document.getElementById('specSize').textContent = SIZES[sIdx].l;
+    document.getElementById('specPaper').textContent = PAPERS[pIdx].l;
+    const sf = document.getElementById('scaleFrame');
+    sf.style.width = SIZES[sIdx].w + 'px';
+    sf.style.height = SIZES[sIdx].h + 'px';
+    document.getElementById('scaleDim').textContent = SIZES[sIdx].l;
+  }
+  document.querySelectorAll('.size-tab').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.size-tab').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); sIdx = +b.dataset.i; sync();
+  });
+  document.querySelectorAll('.paper-card').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.paper-card').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); pIdx = +b.dataset.i; sync();
+  });
+
+  document.querySelectorAll('.thumb').forEach(t => t.onclick = () => {
+    document.querySelectorAll('.thumb').forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    const v = t.dataset.v;
+    document.getElementById('viewPrint').style.display = v === 'print' ? 'flex' : 'none';
+    document.getElementById('viewDetail').classList.toggle('on', v === 'detail');
+    document.getElementById('viewScale').classList.toggle('on', v === 'scale');
+  });
+  document.getElementById('frameToggle').onclick = (e) => {
+    const on = document.getElementById('viewPrint').classList.toggle('framed');
+    document.getElementById('scaleFrame').classList.toggle('framed', on);
+    e.target.textContent = on ? 'Show unframed' : 'Preview in black frame';
+  };
+
+  const BAG_KEY = 'drdimg_shop_bag_v2';
+  let bag = JSON.parse(localStorage.getItem(BAG_KEY) || '[]');
+  const drawer = document.getElementById('bagDrawer'), back = document.getElementById('drawerBack');
+  const openBag = () => { renderBag(); drawer.classList.add('open'); back.classList.add('open'); };
+  const closeBag = () => { drawer.classList.remove('open'); back.classList.remove('open'); };
+  document.getElementById('openBagBtn').onclick = openBag;
+  document.getElementById('closeBagBtn').onclick = closeBag;
+  back.onclick = closeBag;
+  function renderBag() {
+    document.getElementById('bagCount').textContent = bag.reduce((s,i)=>s+i.qty,0);
+    document.getElementById('bagItems').innerHTML = bag.length ? bag.map(i=>`
+      <div class="bag-item"><img src="${i.src}" alt=""><div><h5>${i.title}</h5><small>${i.spec} × ${i.qty}</small></div><strong style="font-family:var(--mono);font-size:.82rem;">€${(i.price*i.qty).toFixed(2)}</strong></div>
+    `).join('') : '<p style="color:var(--muted);font-style:italic;padding:32px 0;text-align:center;">Your bag is empty.</p>';
+    document.getElementById('subVal').textContent = '€' + bag.reduce((s,i)=>s+i.price*i.qty,0).toFixed(2);
+  }
+  document.getElementById('addBtn').onclick = () => {
+    const total = 280 + SIZES[sIdx].add + PAPERS[pIdx].add;
+    const id = `dscf3535-${sIdx}-${pIdx}`;
+    const ex = bag.find(x => x.id === id);
+    if (ex) ex.qty++;
+    else bag.push({ id, title:'Amsterdam Canal Light', spec:`${SIZES[sIdx].l} · ${PAPERS[pIdx].l}`, price:total, qty:1, src:'../public/photos/Faves/DSCF3535.jpg' });
+    localStorage.setItem(BAG_KEY, JSON.stringify(bag));
+    openBag();
+  };
+  sync(); renderBag();
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>shop.drdimg.com — 4 concepts, 3 mocked up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,300;1,6..72,400&family=Space+Grotesk:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --paper: #FAF7F1; --ink: #1C1B18; --muted: rgba(28,27,24,0.62); --rule: #E8E1D5;
+    --yellow: #F4CA16; --emerald: #0A5C36; --accent: #B4304C;
+  }
+  body { background: var(--paper); color: var(--ink); font-family: 'Newsreader', Georgia, serif; }
+  .page { max-width: 1060px; margin: 0 auto; padding: 72px 40px 120px; }
+  .label { font-family: 'Space Grotesk', sans-serif; font-size: .68rem; text-transform: uppercase; letter-spacing: .2em; color: var(--muted); margin-bottom: 14px; }
+  h1 { font-size: clamp(2.4rem, 5vw, 4.1rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.02; margin-bottom: 18px; }
+  h1 em { font-style: italic; font-weight: 300; }
+  .intro { font-size: 1.18rem; color: var(--muted); max-width: 680px; line-height: 1.6; margin-bottom: 52px; font-style: italic; }
+  .diag { border-left: 3px solid var(--yellow); padding: 4px 0 4px 22px; margin-bottom: 60px; max-width: 760px; }
+  .diag p { font-size: 1.04rem; line-height: 1.68; margin-bottom: 12px; color: #3a3833; }
+  .diag p:last-child { margin: 0; }
+  .diag strong { color: var(--ink); font-weight: 600; }
+
+  .ideas { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  .idea { background: var(--paper); padding: 34px 34px 30px; display: grid; grid-template-columns: 64px 1fr 220px; gap: 28px; align-items: start; }
+  .idea .num { font-family: 'Geist Mono', monospace; font-size: 2.3rem; font-weight: 400; line-height: 1; color: var(--muted); letter-spacing: -.04em; }
+  .idea h2 { font-size: 1.65rem; font-weight: 600; letter-spacing: -.015em; margin-bottom: 10px; }
+  .idea h2 em { font-style: italic; font-weight: 300; color: var(--muted); }
+  .idea p { font-size: 1.02rem; line-height: 1.64; color: #3a3833; margin-bottom: 10px; }
+  .idea .fixes { font-family: 'Space Grotesk', sans-serif; font-size: .68rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin-top: 14px; }
+  .idea .fixes b { color: var(--ink); font-weight: 600; }
+  .side { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .tag { font-family: 'Space Grotesk', sans-serif; font-size: .64rem; text-transform: uppercase; letter-spacing: .16em; padding: 5px 9px; border: 1px solid var(--rule); color: var(--muted); }
+  .tag.yes { border-color: var(--ink); color: var(--ink); background: var(--yellow); font-weight: 600; }
+  .side a { font-family: 'Space Grotesk', sans-serif; font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--yellow); padding-bottom: 2px; margin-top: 6px; font-weight: 600; }
+  .side a:hover { background: var(--yellow); }
+  .side .risk { font-size: .9rem; font-style: italic; color: var(--muted); line-height: 1.48; }
+
+  .pal { margin-top: 68px; }
+  .pal h3 { font-size: 1.35rem; font-weight: 600; margin-bottom: 14px; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip { font-family: 'Geist Mono', monospace; font-size: .72rem; padding: 10px 14px; border: 1px solid var(--rule); display: flex; align-items: center; gap: 10px; background: #fff; }
+  .chip i { width: 20px; height: 20px; display: inline-block; border: 1px solid rgba(0,0,0,.12); }
+
+  @media (max-width: 780px) {
+    .page { padding: 48px 22px 80px; }
+    .idea { grid-template-columns: 1fr; gap: 14px; padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="label">shop.drdimg.com · brainstorm &amp; mockups</p>
+  <h1>A print &amp; map shop that speaks <em>home page</em>.</h1>
+  <p class="intro">Bringing numbered photographic editions and A2 posters &amp; maps under one roof—built on the warm paper, Newsreader display type, colour-coded sections, and tactile interaction language of drdimg.com.</p>
+
+  <div class="diag">
+    <p><strong>Why the current print &amp; poster pages fall short.</strong> They live in two disconnected worlds: photo prints sit inside a forced full-viewport scroll-snap dark slideshow (with cropped 80vh detail heroes, a CSS-drawn sofa, and <code>mailto:</code> requests), while posters are tucked inside <code>/labs</code> on stark clinical pages marked "Coming soon". Neither uses the warm paper ground (<code>#FAF7F1</code>) or editorial warmth of the home page, and neither lets a visitor compare works or buy across categories.</p>
+    <p><strong>The core design tension.</strong> Photo prints (numbered runs of 5 on Hahnemühle cotton rag, €180–€280) and posters/maps (open A2 matte art editions with dense typography and variants, ~€40–€55) are fundamentally different objects. The shop should give both equal prominence while letting each keep its own visual grammar—just as the home page separates Photographs (Yellow), Essays (Emerald), and Labs (Garnet).</p>
+  </div>
+
+  <div class="ideas">
+    <div class="idea">
+      <div class="num">01</div>
+      <div>
+        <h2>Two Doors <em>— sibling to the home page</em></h2>
+        <p>Directly mirrors the home page's Open Doors hero with two full-height panels: <strong>01 Photographs</strong> (full-bleed cycling prints, yellow accents) and <strong>02 Posters &amp; Maps</strong> (deep emerald ground with a tilted framed specimen plate). Below the peek bar, each category gets a layout tailored to its medium: an uncropped, white-matted gallery wall with edition pips for photography, and large 2-up studio-mockup cards with inline variant + close-up toggles for posters and maps.</p>
+        <p class="fixes">Borrows from home: <b>Open Doors hero</b> · <b>Peek bar</b> · <b>Colour-coded sections</b> · <b>Ruled ledger</b></p>
+      </div>
+      <div class="side">
+        <span class="tag yes">Mocked up</span>
+        <a href="shop-1-two-doors.html">Open mockup →</a>
+        <p class="risk">Strongest continuity with drdimg.com. Risk: puts the catalogue below the hero fold until the visitor scrolls or clicks a door.</p>
+      </div>
+    </div>
+
+    <div class="idea">
+      <div class="num">02</div>
+      <div>
+        <h2>The Flat File <em>— live print bench &amp; archival drawers</em></h2>
+        <p>Inspired by Door 03's live interactive calculator on the home page. The hero is a touchable <strong>Print Inspection Bench</strong>: pick any work, toggle paper stock and print size, and watch a true-to-scale elevation (against a clean architectural wall + 175cm human/desk reference) and price update live. Below sit filterable flat-file drawers with a <strong>Sheet Wall / Ruled Ledger</strong> toggle.</p>
+        <p class="fixes">Borrows from home: <b>Interactive hero widget</b> · <b>Hover-expanding ledger rows</b> · <b>Paper-light cards</b></p>
+      </div>
+      <div class="side">
+        <span class="tag yes">Mocked up</span>
+        <a href="shop-2-flat-file.html">Open mockup →</a>
+        <p class="risk">Most memorable &amp; solves "how big is A2 / 50×70 really?" directly. Slightly higher component engineering cost.</p>
+      </div>
+    </div>
+
+    <div class="idea">
+      <div class="num">03</div>
+      <div>
+        <h2>The Catalogue <em>— split-screen editorial index &amp; specimen sheet</em></h2>
+        <p>Zero giant hero blocking the goods. Opens with a compact warm-paper masthead and a single featured release spread, then splits into a 60/40 editorial specimen catalogue. Clicking any photograph, poster, or map on the left loads its full <strong>Specimen Sheet</strong> in a sticky right column—uncropped gallery &amp; close-up views, dropcap story, size/paper/variant picker, edition progress, and instant add-to-bag.</p>
+        <p class="fixes">Borrows from home: <b>Writing Lead spread</b> · <b>Dropcap copy</b> · <b>Newsreader + Geist Mono hierarchy</b></p>
+      </div>
+      <div class="side">
+        <span class="tag yes">Mocked up</span>
+        <a href="shop-3-catalogue.html">Open mockup →</a>
+        <p class="risk">Fastest path from browsing to buying across a small-to-medium curated catalogue (10–30 works). Feels like an art bookshop.</p>
+      </div>
+    </div>
+
+    <div class="idea">
+      <div class="num">04</div>
+      <div>
+        <h2>Collector's Folio <em>— numbered seasonal issues &amp; pairings</em></h2>
+        <p>Frames the shop as numbered issues (<em>Folio 01 · Autumn 2026</em>), pairing each poster or photo with the essay or interactive lab that birthed it on <code>drdimg.com</code>, and offering curated diptych/pair sets (e.g., <em>The Theogony Pair: Greek + Transit A2</em>) alongside individual prints. Best used as a storytelling layer on top of Concept 01, 02, or 03.</p>
+        <p class="fixes">Adds: <b>Storytelling bridge to main site</b> · <b>Natural bundling / collector sets</b></p>
+      </div>
+      <div class="side">
+        <span class="tag">Concept note</span>
+        <p class="risk">Works best once there are 3+ map/poster series or themed photographic drops to group into a folio.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="pal">
+    <h3>Inherited home-page tokens</h3>
+    <div class="chips">
+      <span class="chip"><i style="background:#FAF7F1"></i>Paper #FAF7F1</span>
+      <span class="chip"><i style="background:#1C1B18"></i>Ink #1C1B18</span>
+      <span class="chip"><i style="background:#E8E1D5"></i>Rule #E8E1D5</span>
+      <span class="chip"><i style="background:#F4CA16"></i>Photographs #F4CA16</span>
+      <span class="chip"><i style="background:#0A5C36"></i>Posters &amp; Maps #0A5C36</span>
+      <span class="chip"><i style="background:#B4304C"></i>Scarcity / Collector #B4304C</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

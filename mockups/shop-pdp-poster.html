@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transit Theogony — shop.drdimg.com</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,300;1,6..72,400&family=Space+Grotesk:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --paper: #FAF7F1; --ink: #1C1B18; --muted: rgba(28,27,24,0.62); --rule: #E8E1D5; --body: #3a3833;
+    --yellow: #F4CA16; --emerald: #0A5C36; --emerald-ink: #0A5C36; --nav-bg: rgba(250,247,241,.92);
+    --sans: 'Space Grotesk', sans-serif; --mono: 'Geist Mono', monospace; --serif: 'Newsreader', Georgia, serif;
+    --ease: cubic-bezier(.25,1,.5,1); --head: 61px;
+  }
+  html.dark {
+    --paper: #0E0D0B; --ink: #F2EEE6; --muted: rgba(242,238,230,.6); --rule: #26241F; --body: #CFCAC0;
+    --emerald-ink: #5DBB8E; --nav-bg: rgba(14,13,11,.92);
+  }
+  body { background: var(--paper); color: var(--ink); font-family: var(--serif); transition: background .35s, color .35s; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+
+  header { position: sticky; top: 0; z-index: 50; background: var(--nav-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--rule); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: var(--head); gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-family: var(--sans); font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }
+  .brand i { width: 16px; height: 16px; background: var(--yellow); display: inline-block; }
+  .brand small { font-family: var(--mono); font-weight: 400; font-size: .68rem; color: var(--muted); padding-left: 10px; border-left: 1px solid var(--rule); }
+  nav { display: flex; align-items: center; gap: 28px; font-family: var(--sans); font-size: .74rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  nav a:hover, nav a.on { color: var(--ink); }
+  .head-right { display: flex; align-items: center; gap: 10px; }
+  .theme-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--rule); display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+  .bag-btn { font-family: var(--mono); font-size: .71rem; text-transform: uppercase; letter-spacing: .12em; padding: 8px 14px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); }
+  .bag-btn b { color: var(--yellow); }
+
+  .crumb { padding: 26px 0 22px; font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  .crumb a:hover { color: var(--ink); }
+
+  .pdp { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, .95fr); gap: 60px; align-items: start; padding-bottom: 76px; }
+
+  .poster-stage { position: relative; aspect-ratio: 4/3.6; background: #ECECEC; border: 1px solid var(--rule); display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; cursor: zoom-in; }
+  .poster-stage.zoomed { cursor: zoom-out; }
+  .poster-stage img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .5s var(--ease); }
+  .poster-stage.zoomed img { transform: scale(1.65); }
+  .zoom-pill { position: absolute; right: 14px; bottom: 14px; font-family: var(--mono); font-size: .62rem; text-transform: uppercase; letter-spacing: .12em; padding: 6px 10px; background: rgba(250,247,241,.94); color: #1C1B18; border: 1px solid #E8E1D5; }
+
+  .g-thumbs { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .g-thumb { text-align: left; color: var(--muted); }
+  .g-thumb .box { display: block; aspect-ratio: 4/3; background: #ECECEC; border: 1px solid var(--rule); overflow: hidden; padding: 4px; transition: border-color .2s; }
+  .g-thumb.on { color: var(--ink); }
+  .g-thumb.on .box { border-color: var(--ink); box-shadow: inset 0 -3px 0 var(--emerald); }
+  .g-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .g-thumb span { display: block; margin-top: 6px; font-family: var(--mono); font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; }
+
+  /* Right Column — clean, zero kickers, single source of truth for specs */
+  .buy-col { position: sticky; top: calc(var(--head) + 28px); }
+  .buy-col h1 { font-size: clamp(2.3rem, 3.8vw, 3.2rem); font-weight: 600; letter-spacing: -.028em; line-height: 1.03; }
+  .intro { margin-top: 12px; font-size: 1.14rem; font-style: italic; color: var(--body); line-height: 1.48; }
+
+  .opt-lbl { margin-top: 26px; margin-bottom: 10px; font-family: var(--mono); font-size: .66rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  .var-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .var-btn { border: 1px solid var(--rule); padding: 13px 14px; text-align: left; transition: all .2s; }
+  .var-btn b { display: block; font-family: var(--mono); font-size: .78rem; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+  .var-btn small { display: block; font-family: var(--mono); font-size: .64rem; color: var(--muted); margin-top: 4px; }
+  .var-btn.on { border-color: var(--ink); box-shadow: inset 0 -3px 0 var(--emerald); background: color-mix(in oklab, var(--emerald) 7%, var(--paper)); }
+  .var-blurb { margin-top: 14px; font-size: 1rem; line-height: 1.56; color: var(--body); min-height: 3em; }
+
+  .spec-mini { margin-top: 20px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 14px 0; font-family: var(--mono); font-size: .71rem; display: flex; flex-direction: column; gap: 9px; }
+  .spec-mini div { display: flex; justify-content: space-between; gap: 14px; }
+  .spec-mini dt { text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+
+  .price-row { margin-top: 24px; }
+  .price-row .num { font-size: 2.3rem; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .cta { margin-top: 14px; width: 100%; padding: 15px 20px; background: var(--yellow); color: #1C1B18; border: 1px solid #1C1B18; font-family: var(--sans); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .16em; transition: background .2s, color .2s; }
+  .cta:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .pair-box { margin-top: 18px; border: 1px solid var(--rule); border-left: 3px solid var(--emerald); padding: 13px 15px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .pair-box b { display: block; font-size: .96rem; font-weight: 600; }
+  .pair-box small { font-family: var(--mono); font-size: .64rem; color: var(--muted); }
+  .pair-box button { font-family: var(--sans); font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; border-bottom: 2px solid var(--emerald); padding-bottom: 2px; white-space: nowrap; }
+
+  /* Below the Fold */
+  .editorial { border-top: 1px solid var(--rule); padding: 64px 0 84px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 64px; align-items: start; }
+  .sec-tag { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .18em; color: var(--muted); margin-bottom: 18px; }
+  .story p { font-size: 1.14rem; line-height: 1.74; color: var(--body); margin-bottom: 18px; }
+  .story p.lead-p::first-letter { float: left; font-size: 3.8em; line-height: .82; font-weight: 600; margin: .06em .12em 0 0; color: var(--emerald-ink); }
+  .sibling { border-top: 2px solid var(--ink); }
+  .sib-row { display: grid; grid-template-columns: 74px 1fr auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--rule); transition: opacity .2s; }
+  .sib-row:hover { opacity: .78; }
+  .sib-row img { width: 74px; height: 74px; object-fit: contain; background: #ececec; padding: 5px; border: 1px solid var(--rule); }
+  .sib-row h4 { font-size: 1.18rem; font-weight: 600; }
+  .sib-row p { font-size: .92rem; color: var(--muted); font-style: italic; margin-top: 3px; }
+  .sib-row span { font-family: var(--mono); font-size: .74rem; }
+
+  .drawer-back { position: fixed; inset: 0; background: rgba(14,13,11,.55); z-index: 80; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .drawer-back.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--paper); color: var(--ink); z-index: 90; transform: translateX(100%); transition: transform .4s var(--ease); display: flex; flex-direction: column; border-left: 1px solid var(--rule); }
+  .drawer.open { transform: none; }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .14em; }
+  .drawer-body { padding: 20px 24px; flex: 1; overflow-y: auto; }
+  .bag-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
+  .bag-item img { width: 56px; height: 56px; object-fit: contain; background: #EFEAE0; padding: 4px; }
+  .bag-item h5 { font-size: 1rem; font-weight: 600; }
+  .bag-item small { display: block; font-family: var(--mono); font-size: .62rem; color: var(--muted); }
+  .drawer-foot { padding: 18px 24px 22px; border-top: 1px solid var(--rule); }
+  .tot-line { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .74rem; color: var(--muted); margin-bottom: 12px; }
+
+  @media (max-width: 960px) {
+    .pdp, .editorial { grid-template-columns: 1fr; gap: 36px; }
+    .buy-col { position: static; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 20px; }
+    nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="shop-two-doors-v2.html"><i></i> drdimg <small>shop</small></a>
+    <nav>
+      <a href="shop-two-doors-v2.html#photographs">Photographs</a>
+      <a class="on" href="shop-two-doors-v2.html#posters">Posters &amp; Maps</a>
+      <a href="home-6-open-doors.html">drdimg.com ↗</a>
+    </nav>
+    <div class="head-right">
+      <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">☾</button>
+      <button class="bag-btn" id="openBagBtn">Bag (<b id="bagCount">0</b>)</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="crumb"><a href="shop-two-doors-v2.html#posters">← Posters &amp; Maps</a></div>
+
+  <section class="pdp">
+    <div>
+      <div class="poster-stage" id="posterStage">
+        <img id="mainImg" src="../public/posters/transit-theogony/ring/head-on.webp" alt="Transit Theogony">
+        <span class="zoom-pill" id="zoomPill">Zoom</span>
+      </div>
+      <div class="g-thumbs" id="gThumbs"></div>
+    </div>
+
+    <aside class="buy-col">
+      <h1>Transit Theogony</h1>
+      <p class="intro">The Greek divine family drawn as a transit map, from Chaos to the Olympians.</p>
+
+      <div class="opt-lbl">Layout</div>
+      <div class="var-grid" id="varGrid">
+        <button class="var-btn on" data-v="ring"><b>Ring</b><small>Portrait</small></button>
+        <button class="var-btn" data-v="ltr"><b>Left to Right</b><small>Landscape</small></button>
+      </div>
+      <p class="var-blurb" id="varBlurb">Lineages arranged around a ring, with generations nested inside one another.</p>
+
+      <dl class="spec-mini">
+        <div><dt>Size</dt><dd id="specDim">A2 · 420 × 594 mm</dd></div>
+        <div><dt>Paper</dt><dd>200 gsm enhanced matte</dd></div>
+        <div><dt>Format</dt><dd>Unframed, shipped rolled</dd></div>
+      </dl>
+
+      <div class="price-row"><span class="num">€45</span></div>
+      <button class="cta" id="addBtn">Add to bag</button>
+
+      <div class="pair-box">
+        <div>
+          <b>Pair with Greek Theogony</b>
+          <small>Both posters for €85</small>
+        </div>
+        <button id="pairBtn" type="button">+ Add pair</button>
+      </div>
+    </aside>
+  </section>
+
+  <section class="editorial">
+    <div class="story">
+      <div class="sec-tag">About the Map</div>
+      <p class="lead-p">Coloured lines are lineages, stations are figures, and interchanges mark where ancestry joins. Generation bands let you trace the Hesiodic family tree through time—either radiating outward from Chaos in the Ring portrait layout, or running left-to-right across a landscape sheet.</p>
+      <p>Printed on heavy matte art stock chosen for sharp typography and zero glare under room lighting.</p>
+    </div>
+    <div>
+      <div class="sec-tag">Companion Works</div>
+      <div class="sibling">
+        <a class="sib-row" href="shop-two-doors-v2.html#posters">
+          <img src="../public/posters/greek-theogony/translucent/head-on.webp" alt="">
+          <div><h4>Greek Theogony</h4><p>The same divine family drawn as a nested genealogy chart.</p></div>
+          <span>€45 →</span>
+        </a>
+        <a class="sib-row" href="shop-pdp-photo.html">
+          <img src="../public/photos/Faves/DSCF3535.jpg" alt="">
+          <div><h4>Amsterdam Canal Light</h4><p>Numbered photographic edition.</p></div>
+          <span>€280 →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="drawer-back" id="drawerBack"></div>
+<aside class="drawer" id="bagDrawer">
+  <div class="drawer-head"><span>Bag</span><button id="closeBagBtn">Close ✕</button></div>
+  <div class="drawer-body" id="bagItems"></div>
+  <div class="drawer-foot">
+    <div class="tot-line"><span>Subtotal</span><span id="subVal">€0.00</span></div>
+    <a class="cta" href="shop-two-doors-v2.html" style="display:block;text-align:center;">Checkout in bag →</a>
+  </div>
+</aside>
+
+<script>
+  const themeBtn = document.getElementById('themeBtn');
+  if (localStorage.getItem('drdimg_shop_theme') === 'dark') { document.documentElement.classList.add('dark'); themeBtn.textContent = '☀'; }
+  themeBtn.onclick = () => {
+    const d = document.documentElement.classList.toggle('dark');
+    themeBtn.textContent = d ? '☀' : '☾';
+    localStorage.setItem('drdimg_shop_theme', d ? 'dark' : 'light');
+  };
+
+  const VARIANTS = {
+    ring: {
+      name: 'Ring', dim: 'A2 · 420 × 594 mm',
+      blurb: 'Lineages arranged around a ring, with generations nested inside one another.',
+      gallery: [
+        { src:'../public/posters/transit-theogony/ring/head-on.webp', label:'Head-on' },
+        { src:'../public/posters/transit-theogony/ring/angled.webp', label:'Angled' },
+        { src:'../public/posters/transit-theogony/ring/rolled.webp', label:'Rolled' },
+        { src:'../public/posters/transit-theogony/ring/close-up.webp', label:'Close-up' },
+      ]
+    },
+    ltr: {
+      name: 'Left to Right', dim: 'A2 · 594 × 420 mm',
+      blurb: 'Follow the lineages across the sheet from Chaos to the Olympians.',
+      gallery: [
+        { src:'../public/posters/transit-theogony/left-to-right/preview.webp', label:'Whole map' },
+        { src:'../public/posters/transit-theogony/left-to-right/room.webp', label:'On the wall' },
+        { src:'../public/posters/transit-theogony/left-to-right/detail-1.webp', label:'Detail 01' },
+        { src:'../public/posters/transit-theogony/left-to-right/detail-2.webp', label:'Detail 02' },
+      ]
+    }
+  };
+  let curV = 'ring', imgIdx = 0;
+  function renderPoster() {
+    const v = VARIANTS[curV], g = v.gallery[imgIdx];
+    document.getElementById('mainImg').src = g.src;
+    document.getElementById('varBlurb').textContent = v.blurb;
+    document.getElementById('specDim').textContent = v.dim;
+    const th = document.getElementById('gThumbs');
+    th.innerHTML = v.gallery.map((it, i) => `
+      <button class="g-thumb ${i===imgIdx?'on':''}" data-i="${i}">
+        <span class="box"><img src="${it.src}" alt=""></span>
+        <span>${it.label}</span>
+      </button>`).join('');
+    th.querySelectorAll('button').forEach(b => b.onclick = () => { imgIdx = +b.dataset.i; renderPoster(); });
+  }
+  document.querySelectorAll('.var-btn').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.var-btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); curV = b.dataset.v; imgIdx = 0; renderPoster();
+  });
+  const stage = document.getElementById('posterStage');
+  stage.onclick = () => {
+    const z = stage.classList.toggle('zoomed');
+    document.getElementById('zoomPill').textContent = z ? 'Reset' : 'Zoom';
+  };
+
+  const BAG_KEY = 'drdimg_shop_bag_v2';
+  let bag = JSON.parse(localStorage.getItem(BAG_KEY) || '[]');
+  const drawer = document.getElementById('bagDrawer'), back = document.getElementById('drawerBack');
+  const openBag = () => { renderBag(); drawer.classList.add('open'); back.classList.add('open'); };
+  const closeBag = () => { drawer.classList.remove('open'); back.classList.remove('open'); };
+  document.getElementById('openBagBtn').onclick = openBag;
+  document.getElementById('closeBagBtn').onclick = closeBag;
+  back.onclick = closeBag;
+  function renderBag() {
+    document.getElementById('bagCount').textContent = bag.reduce((s,i)=>s+i.qty,0);
+    document.getElementById('bagItems').innerHTML = bag.length ? bag.map(i=>`
+      <div class="bag-item"><img src="${i.src}" alt=""><div><h5>${i.title}</h5><small>${i.spec} × ${i.qty}</small></div><strong style="font-family:var(--mono);font-size:.82rem;">€${(i.price*i.qty).toFixed(2)}</strong></div>
+    `).join('') : '<p style="color:var(--muted);font-style:italic;padding:32px 0;text-align:center;">Your bag is empty.</p>';
+    document.getElementById('subVal').textContent = '€' + bag.reduce((s,i)=>s+i.price*i.qty,0).toFixed(2);
+  }
+  function pushBag(item) {
+    const ex = bag.find(x => x.id === item.id);
+    if (ex) ex.qty++; else bag.push({ ...item, qty:1 });
+    localStorage.setItem(BAG_KEY, JSON.stringify(bag));
+    openBag();
+  }
+  document.getElementById('addBtn').onclick = () => {
+    const v = VARIANTS[curV];
+    pushBag({ id:`transit-${curV}`, title:`Transit Theogony · ${v.name}`, spec:'A2', price:45, src:v.gallery[0].src });
+  };
+  document.getElementById('pairBtn').onclick = () => {
+    pushBag({ id:'theogony-pair', title:'The Theogony Pair', spec:'2 × A2', price:85, src:VARIANTS.ring.gallery[0].src });
+  };
+  renderPoster(); renderBag();
+</script>
+</body>
+</html>

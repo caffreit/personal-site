@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 · Two Doors — shop.drdimg.com mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,300;1,6..72,400&family=Space+Grotesk:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --paper: #FAF7F1; --ink: #1C1B18; --muted: rgba(28,27,24,0.64); --rule: #E8E1D5; --body: #3a3833;
+    --yellow: #F4CA16; --emerald: #0A5C36; --accent: #B4304C;
+    --poster-bg: color-mix(in oklab, var(--emerald) 4%, var(--paper));
+    --sans: 'Space Grotesk', sans-serif; --mono: 'Geist Mono', monospace; --serif: 'Newsreader', Georgia, serif;
+    --ease: cubic-bezier(.25,1,.5,1);
+    --head: 60px; --peek: 66px;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--paper); color: var(--ink); font-family: var(--serif); }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+
+  /* Header */
+  header { position: sticky; top: 0; z-index: 50; background: rgba(250,247,241,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--rule); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: var(--head); }
+  .brand { display: flex; align-items: center; gap: 12px; font-family: var(--sans); font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }
+  .brand i { width: 16px; height: 16px; background: var(--yellow); display: inline-block; }
+  .brand small { font-family: var(--mono); font-weight: 400; font-size: .68rem; color: var(--muted); letter-spacing: .1em; padding-left: 10px; border-left: 1px solid var(--rule); }
+  nav { display: flex; align-items: center; gap: 28px; font-family: var(--sans); font-size: .74rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  nav a:hover { color: var(--ink); }
+  .bag-btn { font-family: var(--mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; padding: 8px 14px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); display: inline-flex; align-items: center; gap: 8px; transition: background .25s, color .25s; }
+  .bag-btn:hover { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
+  .bag-btn b { color: var(--yellow); }
+  .bag-btn:hover b { color: var(--ink); }
+
+  /* Two Doors Hero */
+  .doors { position: relative; display: flex; height: calc(100svh - var(--head) - var(--peek)); min-height: 540px; max-height: 820px; background: var(--ink); }
+  .door { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transition: flex 1.05s var(--ease); cursor: pointer; }
+  .door.open { flex: 3.6 1 0; cursor: default; }
+  .door + .door { border-left: 1px solid rgba(255,255,255,.16); }
+  .door .bg { position: absolute; inset: 0; transition: transform 1.4s var(--ease); }
+  .door:not(.open):hover .bg { transform: scale(1.04); }
+  .door .tab { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: space-between; padding: 26px 24px 30px; color: #fff; text-align: left; transition: opacity .45s ease, visibility 0s; }
+  .door.open .tab { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s linear .45s; }
+  .door .tab .n { font-family: var(--mono); font-size: .7rem; letter-spacing: .2em; opacity: .85; }
+  .door .tab .lbl { writing-mode: vertical-rl; transform: rotate(180deg); font-size: clamp(2rem, 3.2vw, 3rem); font-weight: 600; letter-spacing: -.02em; line-height: 1; white-space: nowrap; text-shadow: 0 2px 16px rgba(0,0,0,.35); }
+  .door .tab .peek { font-family: var(--sans); font-size: .68rem; text-transform: uppercase; letter-spacing: .16em; opacity: .82; max-width: 150px; line-height: 1.5; }
+  .door .content { position: absolute; inset: 0; z-index: 3; opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; }
+  .door.open .content { opacity: 1; visibility: visible; transition: opacity .65s ease .3s, visibility 0s; }
+  .door .content .rise { transform: translateY(16px); transition: transform .85s var(--ease) .25s; }
+  .door.open .content .rise { transform: none; }
+  .prog { position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 6; background: rgba(255,255,255,.14); opacity: 0; }
+  .door.open .prog { opacity: 1; }
+  .prog i { display: block; height: 100%; width: 100%; background: var(--yellow); }
+
+  /* Door 01: Photos */
+  .door-photo .bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .door-photo .bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(14,13,11,.78), rgba(14,13,11,.15) 55%, rgba(14,13,11,.22)); }
+  .door-photo .content { color: #fff; display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; padding: 0 48px 52px; }
+  .door-photo h1 { font-size: clamp(2.8rem, 6vw, 5.4rem); font-weight: 700; letter-spacing: -.035em; line-height: .94; }
+  .door-photo h1 em { font-style: italic; font-weight: 300; }
+  .door-photo .sub { margin-top: 16px; font-size: 1.12rem; font-style: italic; opacity: .9; max-width: 440px; line-height: 1.48; }
+  .kick { font-family: var(--sans); font-size: .68rem; text-transform: uppercase; letter-spacing: .2em; opacity: .82; margin-bottom: 12px; }
+  .more { display: inline-block; margin-top: 20px; font-family: var(--sans); font-size: .7rem; text-transform: uppercase; letter-spacing: .16em; border-bottom: 2px solid var(--yellow); padding-bottom: 3px; font-weight: 700; }
+  .exif { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; text-align: right; line-height: 1.85; opacity: .9; white-space: nowrap; }
+
+  /* Door 02: Posters & Maps */
+  .door-poster .bg { background: var(--emerald); }
+  .door-poster .bg::before { content: ""; position: absolute; inset: 0; opacity: .07; background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 5px 5px; }
+  .door-poster .content { color: var(--paper); display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 44px; align-items: center; padding: 48px 52px; }
+  .door-poster h2 { font-size: clamp(2.3rem, 4.4vw, 4rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.02; }
+  .door-poster h2 em { font-style: italic; font-weight: 300; }
+  .door-poster .sub { margin-top: 16px; font-size: 1.12rem; font-style: italic; opacity: .88; max-width: 460px; line-height: 1.5; }
+  .door-poster .specs { margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(250,247,241,.25); font-family: var(--mono); font-size: .7rem; letter-spacing: .08em; display: flex; gap: 22px; flex-wrap: wrap; opacity: .85; }
+  .plate { justify-self: center; width: 100%; max-width: 420px; transform: rotate(-2.2deg); box-shadow: 0 36px 70px -24px rgba(0,0,0,.55); background: var(--paper); color: var(--ink); padding: 12px 12px 20px; }
+  .plate img { display: block; width: 100%; aspect-ratio: 4/5; object-fit: contain; background: #ececec; }
+  .plate figcaption { font-family: var(--mono); font-size: .66rem; color: var(--muted); margin-top: 12px; letter-spacing: .08em; display: flex; justify-content: space-between; }
+
+  /* Peek bar */
+  .peekbar { height: var(--peek); border-bottom: 1px solid var(--rule); }
+  .peekbar .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .15em; color: var(--muted); gap: 16px; }
+  .peekbar .counts { display: flex; gap: 24px; align-items: center; }
+  .peekbar .counts i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+
+  /* Sections */
+  .sec { padding: 84px 0 92px; scroll-margin-top: var(--head); }
+  .sec + .sec { border-top: 1px solid var(--rule); }
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 40px; }
+  .sec-head h2 { font-size: clamp(2.1rem, 3.8vw, 3.2rem); font-weight: 600; letter-spacing: -.025em; line-height: 1; display: flex; align-items: center; gap: 14px; }
+  .sec-head h2 i { width: 13px; height: 13px; border-radius: 50%; flex: none; }
+  .sec-head .meta { font-family: var(--mono); font-size: .69rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); display: flex; gap: 24px; align-items: center; }
+
+  /* Photo Gallery Wall (uncropped matted prints) */
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .print-card { display: flex; flex-direction: column; cursor: pointer; group: true; }
+  .mat { position: relative; aspect-ratio: 4/4.3; background: #FFFFFF; border: 1px solid var(--rule); padding: 26px; display: flex; align-items: center; justify-content: center; transition: border-color .3s, transform .5s var(--ease), box-shadow .5s; }
+  .print-card:hover .mat { border-color: var(--ink); transform: translateY(-4px); box-shadow: 0 26px 46px -30px rgba(28,27,24,.35); }
+  .mat img { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; box-shadow: 0 2px 10px rgba(0,0,0,.1); }
+  .mat .badge { position: absolute; top: 12px; left: 12px; font-family: var(--mono); font-size: .62rem; text-transform: uppercase; letter-spacing: .12em; padding: 4px 8px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink); }
+  .mat .badge.last { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .mat .badge.sold { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .print-info { padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .print-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .print-top h3 { font-size: 1.32rem; font-weight: 600; letter-spacing: -.012em; }
+  .print-top .price { font-family: var(--mono); font-size: .84rem; font-weight: 500; }
+  .print-sub { font-size: .95rem; font-style: italic; color: var(--body); }
+  .print-meta { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .pips { display: inline-flex; gap: 4px; align-items: center; }
+  .pips i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink); display: inline-block; }
+  .pips i.sold { background: var(--ink); }
+
+  /* Posters & Maps Section */
+  .posters-sec { background: var(--poster-bg); }
+  .poster-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 36px; }
+  .poster-card { background: #FFFFFF; border: 1px solid var(--rule); display: flex; flex-direction: column; transition: border-color .3s, box-shadow .5s; }
+  .poster-card:hover { border-color: var(--emerald); box-shadow: 0 30px 55px -36px rgba(10,92,54,.3); }
+  .poster-stage { position: relative; aspect-ratio: 4/3.3; background: #ECECEC; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 22px; }
+  .poster-stage img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .7s var(--ease); }
+  .poster-stage.zoomed img { transform: scale(1.12); }
+  .stage-bar { position: absolute; bottom: 14px; right: 14px; display: flex; gap: 6px; }
+  .stage-bar button { font-family: var(--mono); font-size: .64rem; text-transform: uppercase; letter-spacing: .1em; padding: 6px 10px; background: rgba(250,247,241,.94); border: 1px solid var(--rule); color: var(--ink); }
+  .stage-bar button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .poster-body { padding: 26px 28px 28px; display: flex; flex-direction: column; flex: 1; }
+  .poster-kicker { font-family: var(--sans); font-size: .68rem; text-transform: uppercase; letter-spacing: .18em; color: var(--emerald); font-weight: 700; display: flex; justify-content: space-between; }
+  .poster-body h3 { font-size: 1.9rem; font-weight: 600; letter-spacing: -.02em; margin-top: 8px; }
+  .poster-body p { font-size: 1rem; line-height: 1.55; color: var(--body); margin-top: 8px; }
+  .variants { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .variants button { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; padding: 8px 12px; border: 1px solid var(--rule); color: var(--muted); transition: all .2s; }
+  .variants button.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  .poster-foot { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .poster-price { font-family: var(--mono); font-size: 1.05rem; font-weight: 500; }
+  .poster-price small { display: block; font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-top: 2px; }
+  .btn-buy { font-family: var(--sans); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; padding: 12px 20px; background: var(--yellow); color: var(--ink); border: 1px solid var(--ink); transition: transform .2s, background .2s; }
+  .btn-buy:hover { background: var(--ink); color: var(--paper); }
+
+  /* Trust Strip */
+  .trust { border-top: 1px solid var(--rule); padding: 48px 0; }
+  .trust-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  .trust h4 { font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .16em; margin-bottom: 8px; }
+  .trust p { font-size: .98rem; line-height: 1.55; color: var(--body); }
+
+  /* Quick-inspect Modal / Drawer */
+  .drawer-back { position: fixed; inset: 0; background: rgba(28,27,24,.48); z-index: 80; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .drawer-back.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: var(--paper); z-index: 90; transform: translateX(100%); transition: transform .45s var(--ease); display: flex; flex-direction: column; border-left: 1px solid var(--rule); overflow-y: auto; }
+  .drawer.open { transform: none; }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 26px; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .14em; }
+  .drawer-body { padding: 26px; flex: 1; }
+  .drawer-img { background: #fff; border: 1px solid var(--rule); padding: 20px; margin-bottom: 20px; text-align: center; }
+  .drawer-img img { max-height: 290px; max-width: 100%; object-fit: contain; }
+  .drawer h3 { font-size: 1.8rem; font-weight: 600; }
+  .drawer .story { font-size: 1rem; line-height: 1.65; color: var(--body); margin: 12px 0 20px; }
+  .opt-label { font-family: var(--mono); font-size: .65rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 16px 0 8px; }
+  .opt-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .opt-row button { font-family: var(--mono); font-size: .72rem; padding: 9px 14px; border: 1px solid var(--rule); background: #fff; }
+  .opt-row button.on { border-color: var(--ink); background: #FFF7D6; font-weight: 600; }
+  .drawer-foot { padding: 20px 26px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; background: var(--paper); }
+
+  @media (max-width: 960px) {
+    .photo-grid { grid-template-columns: repeat(2, 1fr); }
+    .poster-grid { grid-template-columns: 1fr; }
+    .door-poster .content { grid-template-columns: 1fr; }
+    .door-poster .plate { display: none; }
+  }
+  @media (max-width: 720px) {
+    .wrap { padding: 0 20px; }
+    nav a { display: none; }
+    .doors { flex-direction: column; height: auto; min-height: 0; }
+    .door { flex: none !important; height: 60px; }
+    .door.open { height: 460px; }
+    .door .tab { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; padding: 0 20px; }
+    .door .tab .lbl { writing-mode: horizontal-tb; transform: none; font-size: 1.5rem; }
+    .door .tab .peek { display: none; }
+    .photo-grid, .trust-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="shop-redesign-index.html">
+      <i></i> drdimg <small>shop.drdimg.com</small>
+    </a>
+    <nav>
+      <a href="#photographs">Photographs</a>
+      <a href="#posters">Posters &amp; Maps</a>
+      <a href="#shipping">Archival &amp; Shipping</a>
+      <a href="shop-redesign-index.html">← All mockups</a>
+    </nav>
+    <button class="bag-btn" id="bagBtn">Bag (<b id="bagCount">0</b>)</button>
+  </div>
+</header>
+
+<section class="doors" aria-label="Shop departments">
+  <div class="door door-photo open" data-door="0">
+    <div class="prog"><i></i></div>
+    <div class="bg">
+      <img src="../public/photos/Faves/DSCF3535.jpg" alt="Amsterdam canal print">
+    </div>
+    <button class="tab" type="button">
+      <span class="n">01</span>
+      <span class="lbl">Photographs</span>
+      <span class="peek">6 numbered editions</span>
+    </button>
+    <div class="content">
+      <div class="rise">
+        <div class="kick">01 · Limited Photographic Editions</div>
+        <h1>Editions on <em>cotton rag</em>.</h1>
+        <p class="sub">Small runs of five, signed and numbered in Dublin on Hahnemühle Photo Rag and Baryta stock.</p>
+        <a class="more" href="#photographs">Browse photographs →</a>
+      </div>
+      <div class="exif rise">
+        <div>AMSTERDAM · DSCF3535</div>
+        <div>EDITION 4 / 5 · €280</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="door door-poster" data-door="1">
+    <div class="prog"><i></i></div>
+    <div class="bg"></div>
+    <button class="tab" type="button">
+      <span class="n">02</span>
+      <span class="lbl">Posters &amp; Maps</span>
+      <span class="peek">A2 · 200 gsm matte</span>
+    </button>
+    <div class="content">
+      <div class="rise">
+        <div class="kick">02 · Information Graphics &amp; Cartography</div>
+        <h2>Posters &amp; <em>Maps</em></h2>
+        <p class="sub">Mythologies, transit diagrams, and data maps printed sharp at A2 on 200 gsm enhanced matte art paper.</p>
+        <div class="specs">
+          <span>A2 · 420 × 594 mm</span>
+          <span>Open editions from €45</span>
+          <span>Rolled in rigid tube</span>
+        </div>
+        <a class="more" href="#posters">Browse posters &amp; maps →</a>
+      </div>
+      <figure class="plate">
+        <img src="../public/posters/transit-theogony/ring/head-on.webp" alt="Transit Theogony Ring A2 poster">
+        <figcaption><span>FIG. 1 · TRANSIT THEOGONY</span><span>A2 · €45</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<div class="peekbar">
+  <div class="wrap">
+    <a href="#photographs">↓ Photographs · Posters &amp; Maps</a>
+    <div class="counts">
+      <span><i style="background:var(--yellow)"></i>6 photo editions</span>
+      <span><i style="background:var(--emerald)"></i>4 posters &amp; maps</span>
+      <span><i style="background:var(--accent)"></i>Ships from Dublin</span>
+    </div>
+  </div>
+</div>
+
+<section class="sec" id="photographs">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><i style="background:var(--yellow)"></i>Photographs</h2>
+      <div class="meta">
+        <span>Shown uncropped · Editions of 5 · Signed</span>
+      </div>
+    </div>
+
+    <div class="photo-grid" id="photoGrid"></div>
+  </div>
+</section>
+
+<section class="sec posters-sec" id="posters">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><i style="background:var(--emerald)"></i>Posters &amp; Maps</h2>
+      <div class="meta">
+        <span>A2 Enhanced Matte 200 gsm · Toggle edition &amp; close-up</span>
+      </div>
+    </div>
+
+    <div class="poster-grid">
+      <article class="poster-card" data-poster="transit">
+        <div class="poster-stage" id="stage-transit">
+          <img id="img-transit" src="../public/posters/transit-theogony/ring/head-on.webp" alt="Transit Theogony">
+          <div class="stage-bar">
+            <button class="on" data-view="main">Full</button>
+            <button data-view="detail">Close-up</button>
+          </div>
+        </div>
+        <div class="poster-body">
+          <div class="poster-kicker"><span>Mythology · Transit Map</span><span>A2 · 200 gsm</span></div>
+          <h3>Transit Theogony</h3>
+          <p id="blurb-transit">The Greek divine lineages arranged around a ring, with generations nested inside one another.</p>
+          <div class="variants" data-for="transit">
+            <button class="on" data-var="ring">Ring (Portrait)</button>
+            <button data-var="ltr">Left to Right (Landscape)</button>
+          </div>
+          <div class="poster-foot">
+            <div class="poster-price">€45 <small>Unframed · Ships in 3–5 days</small></div>
+            <button class="btn-buy" data-add="Transit Theogony (A2)" data-price="45">Add to bag</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="poster-card" data-poster="greek">
+        <div class="poster-stage" id="stage-greek">
+          <img id="img-greek" src="../public/posters/greek-theogony/translucent/head-on.webp" alt="Greek Theogony">
+          <div class="stage-bar">
+            <button class="on" data-view="main">Full</button>
+            <button data-view="detail">Close-up</button>
+          </div>
+        </div>
+        <div class="poster-body">
+          <div class="poster-kicker"><span>Mythology · Genealogy</span><span>A2 · 200 gsm</span></div>
+          <h3>Greek Theogony</h3>
+          <p id="blurb-greek">Soft translucent panels bring depth to the divine family tree, from Chaos to the Olympians.</p>
+          <div class="variants" data-for="greek">
+            <button class="on" data-var="translucent">Frameless</button>
+            <button data-var="outlines">Frameless Outlines</button>
+          </div>
+          <div class="poster-foot">
+            <div class="poster-price">€45 <small>Unframed · Ships in 3–5 days</small></div>
+            <button class="btn-buy" data-add="Greek Theogony (A2)" data-price="45">Add to bag</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="trust" id="shipping">
+  <div class="wrap">
+    <div class="trust-grid">
+      <div>
+        <h4>Archival Materials</h4>
+        <p>Photographs are giclée printed on 308–330 gsm Hahnemühle &amp; Canson papers. Posters use crisp 200 gsm enhanced matte art stock.</p>
+      </div>
+      <div>
+        <h4>Signed &amp; Numbered</h4>
+        <p>Every photographic print is inspected, signed, and numbered in Dublin, accompanied by a certificate documenting capture and paper specs.</p>
+      </div>
+      <div>
+        <h4>Flat or Tube Shipping</h4>
+        <p>Small prints ship flat between acid-free boards; A2 posters and large formats travel worldwide in heavy-walled kraft tubes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="drawer-back" id="drawerBack"></div>
+<aside class="drawer" id="drawer" aria-label="Print quick view">
+  <div class="drawer-head">
+    <span id="dKicker">PHOTOGRAPH</span>
+    <button id="dClose">Close ✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-img"><img id="dImg" src="" alt=""></div>
+    <h3 id="dTitle"></h3>
+    <p class="story" id="dStory"></p>
+    <div class="opt-label">Size</div>
+    <div class="opt-row" id="dSizes"></div>
+    <div class="opt-label">Paper</div>
+    <div class="opt-row" id="dPapers"></div>
+  </div>
+  <div class="drawer-foot">
+    <div class="poster-price" id="dPrice">€220</div>
+    <button class="btn-buy" id="dAdd">Add to bag</button>
+  </div>
+</aside>
+
+<script>
+  // Doors interaction
+  document.querySelectorAll('.door').forEach(d => {
+    d.addEventListener('click', () => {
+      document.querySelectorAll('.door').forEach(x => x.classList.remove('open'));
+      d.classList.add('open');
+    });
+  });
+
+  // Photo prints data
+  const PHOTOS = [
+    { id:'dscf3535', title:'Amsterdam Canal Light', loc:'Amsterdam', price:280, sold:4, size:5, sizes:['40×60 cm','50×70 cm'], paper:'Hahnemühle Baryta', src:'../public/photos/Faves/DSCF3535.jpg', quote:'Some moments refuse to be ordinary — fleeting, luminous, almost defiant.', story:'With only one edition remaining, this has become one of the most sought-after prints in the collection. Baryta satin gives the highlights a darkroom luminosity.' },
+    { id:'lambay', title:'Lambay Island', loc:'Lambay · B&W Film', price:210, sold:3, size:5, sizes:['30×40 cm','40×50 cm'], paper:'Baryta FineArt', src:'../public/photos/BnW/000226840017.jpg', quote:'Lambay revealed itself in monochrome — all contrast, no compromise.', story:'The island’s stark silhouette printed on fibre-based Baryta for deep velvety blacks and silvery highlights.' },
+    { id:'dublin', title:'Northside, Unaware', loc:'Dublin · 35mm Film', price:230, sold:2, size:5, sizes:['30×40 cm','40×60 cm'], paper:'Canson Platine', src:'../public/photos/Faves/000361140009.jpg', quote:'Dublin doesn’t perform for the camera — you have to catch it unaware.', story:'Shot on 35mm film on Dublin’s north side. Canson Platine Fibre Rag brings out the pearl lustre of soft Irish light.' },
+    { id:'venice', title:'Before the Crowds', loc:'Venice', price:250, sold:1, size:5, sizes:['40×60 cm','50×70 cm'], paper:'Hahnemühle Photo Rag', src:'../public/photos/Faves/DSCF6615.jpg', quote:'Always dissolving, always reforming in the morning light.', story:'Captured early before the vaporetti wake the canal. Cotton rag preserves every quiet transition between stone and water.' },
+    { id:'bordeaux', title:'Limestone at Dusk', loc:'Bordeaux', price:240, sold:0, size:5, sizes:['30×40 cm','40×60 cm'], paper:'Hahnemühle Photo Rag', src:'../public/photos/Faves/DSCF4666.jpg', quote:'Bordeaux at dusk feels like a painting that hasn’t dried yet.', story:'Golden limestone turning amber behind the Garonne. First copy of an edition of five.' },
+    { id:'tokyo', title:'Tokyo Geometry', loc:'Tokyo', price:260, sold:5, size:5, sizes:['40×60 cm','50×70 cm'], paper:'Hahnemühle Baryta', src:'../public/photos/Buildings/DSCF9580.jpg', quote:'Edition closed — archival reference.', story:'This edition of five is completely sold out.' },
+  ];
+
+  let bag = [];
+  const bagCount = document.getElementById('bagCount');
+  const addToBag = (label, price) => {
+    bag.push({ label, price });
+    bagCount.textContent = bag.length;
+  };
+  document.getElementById('bagBtn').addEventListener('click', () => {
+    if (!bag.length) return alert('Your bag is empty. Click any print or poster to add one.');
+    const sum = bag.reduce((s, i) => s + i.price, 0);
+    alert('Bag (' + bag.length + ' items · €' + sum + '):\n\n' + bag.map(i => '• ' + i.label + ' — €' + i.price).join('\n'));
+  });
+
+  // Render photo wall
+  const grid = document.getElementById('photoGrid');
+  PHOTOS.forEach(p => {
+    const left = p.size - p.sold;
+    const badge = left === 0 ? '<span class="badge sold">Sold out</span>' : left === 1 ? '<span class="badge last">Last copy · 1 left</span>' : `<span class="badge">${p.loc}</span>`;
+    const pips = Array.from({length:p.size}, (_,i) => `<i class="${i < p.sold ? 'sold' : ''}"></i>`).join('');
+    const el = document.createElement('article');
+    el.className = 'print-card';
+    el.innerHTML = `
+      <div class="mat">${badge}<img src="${p.src}" alt="${p.title}"></div>
+      <div class="print-info">
+        <div class="print-top"><h3>${p.title}</h3><span class="price">${left ? '€'+p.price : 'Closed'}</span></div>
+        <p class="print-sub">${p.quote}</p>
+        <div class="print-meta">
+          <span>${p.sizes[0]} · ${p.paper}</span>
+          <span class="pips" title="${p.sold} of ${p.size} sold">${pips}</span>
+        </div>
+      </div>`;
+    el.addEventListener('click', () => openDrawer(p));
+    grid.appendChild(el);
+  });
+
+  // Poster variant + close-up toggles
+  const POSTER_ASSETS = {
+    transit: {
+      ring: { main:'../public/posters/transit-theogony/ring/head-on.webp', detail:'../public/posters/transit-theogony/ring/close-up.webp', blurb:'The Greek divine lineages arranged around a ring. Portrait A2 on 200 gsm enhanced matte art paper.' },
+      ltr:  { main:'../public/posters/transit-theogony/left-to-right/preview.webp', detail:'../public/posters/transit-theogony/left-to-right/detail-1.webp', blurb:'Follow the lineages across the sheet from Chaos to the Olympians. Landscape A2 map.' }
+    },
+    greek: {
+      translucent: { main:'../public/posters/greek-theogony/translucent/head-on.webp', detail:'../public/posters/greek-theogony/translucent/close-up.webp', blurb:'Soft translucent panels bring depth to the divine family tree. Portrait A2 on 200 gsm matte art paper.' },
+      outlines:    { main:'../public/posters/greek-theogony/outlines/preview.webp', detail:'../public/posters/greek-theogony/outlines/detail-1.webp', blurb:'Crisp outlines trace the divine family, grouping lineages by colour on a clean white ground.' }
+    }
+  };
+  const posterState = { transit:{ v:'ring', view:'main' }, greek:{ v:'translucent', view:'main' } };
+  const updatePoster = (key) => {
+    const st = posterState[key];
+    const data = POSTER_ASSETS[key][st.v];
+    document.getElementById('img-'+key).src = data[st.view];
+    document.getElementById('blurb-'+key).textContent = data.blurb;
+  };
+  document.querySelectorAll('.variants').forEach(group => {
+    const key = group.dataset.for;
+    group.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        group.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        posterState[key].v = btn.dataset.var;
+        updatePoster(key);
+      });
+    });
+  });
+  document.querySelectorAll('.poster-card').forEach(card => {
+    const key = card.dataset.poster;
+    card.querySelectorAll('.stage-bar button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        card.querySelectorAll('.stage-bar button').forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        posterState[key].view = btn.dataset.view;
+        updatePoster(key);
+      });
+    });
+  });
+  document.querySelectorAll('.btn-buy[data-add]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      addToBag(btn.dataset.add, Number(btn.dataset.price));
+      btn.textContent = 'Added ✓';
+      setTimeout(() => btn.textContent = 'Add to bag', 1100);
+    });
+  });
+
+  // Quick-view drawer
+  const drawer = document.getElementById('drawer');
+  const back = document.getElementById('drawerBack');
+  let activePhoto = null, selSize = 0, selPaper = 0;
+  const PAPERS = [{n:'Photo Rag 308g', add:0}, {n:'Baryta Satin 330g', add:25}, {n:'Canson Platine 310g', add:15}];
+  function renderDrawerOpts() {
+    const p = activePhoto;
+    document.getElementById('dSizes').innerHTML = p.sizes.map((s,i) => `<button class="${i===selSize?'on':''}" data-i="${i}">${s}</button>`).join('');
+    document.getElementById('dPapers').innerHTML = PAPERS.map((pp,i) => `<button class="${i===selPaper?'on':''}" data-i="${i}">${pp.n}</button>`).join('');
+    document.querySelectorAll('#dSizes button').forEach(b => b.onclick = () => { selSize = +b.dataset.i; renderDrawerOpts(); });
+    document.querySelectorAll('#dPapers button').forEach(b => b.onclick = () => { selPaper = +b.dataset.i; renderDrawerOpts(); });
+    const total = p.price + selSize * 40 + PAPERS[selPaper].add;
+    const left = p.size - p.sold;
+    document.getElementById('dPrice').innerHTML = left ? `€${total} <small>Edition ${p.sold}/${p.size} sold</small>` : `Sold out <small>Edition of ${p.size} closed</small>`;
+    const addBtn = document.getElementById('dAdd');
+    addBtn.disabled = !left;
+    addBtn.textContent = left ? 'Add to bag' : 'Edition sold out';
+    addBtn.onclick = () => {
+      if (!left) return;
+      addToBag(`${p.title} (${p.sizes[selSize]}, ${PAPERS[selPaper].n})`, total);
+      closeDrawer();
+    };
+  }
+  function openDrawer(p) {
+    activePhoto = p; selSize = 0; selPaper = 0;
+    document.getElementById('dKicker').textContent = `${p.loc} · Edition of ${p.size}`;
+    document.getElementById('dImg').src = p.src;
+    document.getElementById('dTitle').textContent = p.title;
+    document.getElementById('dStory').textContent = p.story;
+    renderDrawerOpts();
+    drawer.classList.add('open'); back.classList.add('open');
+  }
+  function closeDrawer() { drawer.classList.remove('open'); back.classList.remove('open'); }
+  document.getElementById('dClose').onclick = closeDrawer;
+  back.onclick = closeDrawer;
+</script>
+</body>
+</html>
