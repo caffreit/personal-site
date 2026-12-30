@@ -1,11 +1,12 @@
 import { liveEmailReady, modeForDeployment, sessionMatchesMode } from "./posterMode";
 import { createHash } from "node:crypto";
 
+import { posterListing } from "./posterCatalogue";
+
 type Payload = { recipient: string; posterId: string; variantId: string; amountPaid: number; shippingAmount: number; currency: string; trackingUrl?: string | null };
 export type EmailKind = "confirmation" | "shipment";
 export function buildPosterEmail(kind: EmailKind, p: Payload, recipient: string) {
-  const product = p.posterId === "greek-theogony" && p.variantId === "translucent" ? "Greek Theogony — Translucent" :
-    p.posterId === "transit-theogony" && p.variantId === "ring" ? "Transit Theogony — Ring" : null;
+  const product = posterListing(p.posterId, p.variantId)?.title;
   if (!product || p.currency !== "eur" || !Number.isSafeInteger(p.amountPaid) || !Number.isSafeInteger(p.shippingAmount) || p.shippingAmount < 0 || p.amountPaid <= p.shippingAmount) throw new Error("Invalid order");
   const money = (c: number) => new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR"}).format(c/100);
   let variables: Record<string,string>;

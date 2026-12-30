@@ -1,3 +1,5 @@
+import { posterListing } from "./posterCatalogue";
+
 // Server-only environment boundary. No provider keys are returned to clients.
 type Env = Record<string,string|undefined>;
 export type PosterMode = "sandbox" | "live";
@@ -6,7 +8,7 @@ const envDefault=()=>process.env;
 const flag=(e:Env,k:string)=>e[k]==="true";
 const present=(v:string|undefined)=>typeof v==="string"&&v.trim().length>0;
 const longSecret=(v:string|undefined)=>typeof v==="string"&&v.length>=32;
-export const supportedPoster=(p:unknown,v:unknown)=>(p==="greek-theogony"&&v==="translucent")||(p==="transit-theogony"&&v==="ring");
+export const supportedPoster = (poster: unknown, variant: unknown) => Boolean(posterListing(poster, variant));
 export function modeForDeployment(e:Env=envDefault()):PosterMode|null {
   if(e.VERCEL_ENV==="preview")return "sandbox";
   if(e.VERCEL_ENV==="production")return "live";

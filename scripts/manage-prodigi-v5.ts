@@ -1,9 +1,23 @@
 import { readFile, stat } from "node:fs/promises";
 import { basename, extname } from "node:path";
-import { getManagedArtwork, ingestManagedArtwork, listManagedArtwork, probeV5Sandbox, uploadManagedArtwork, validateManagedArtwork } from "../src/lib/prodigiV5";
+import { createHash } from "node:crypto";
+import { getManagedArtwork, ingestManagedArtwork, listManagedArtwork, probeV5Sandbox, resolvePosterProductArtwork, uploadManagedArtwork, validateManagedArtwork, verifyManagedArtworkBytes } from "../src/lib/prodigiV5";
 
 async function main() {
   const [action,arg,name] = process.argv.slice(2);
+  if (action === "resolve-product" && arg) {
+    const assetId = await resolvePosterProductArtwork(arg);
+    if (!name) {
+      console.log({productId:arg,assetId});
+      return;
+    }
+    const sha256 = createHash("sha256").update(await readFile(name)).digest("hex");
+    const verified = await validateManagedArtwork(assetId, fetch, sha256) &&
+      await verifyManagedArtworkBytes(assetId, sha256);
+    console.log({productId:arg,assetId,sha256,verified});
+    if (!verified) process.exitCode = 1;
+    return;
+  }
   if (action === "probe") { console.log(await probeV5Sandbox()); return; }
   if (action === "list") {
     const assets = await listManagedArtwork();
@@ -28,6 +42,6 @@ async function main() {
   if (action === "ingest" && arg && name) {
     console.log({id:await ingestManagedArtwork(arg,name)});return;
   }
-  throw new Error("Usage: probe | list | validate ASSET_ID | upload FILE | ingest HTTPS_URL NAME");
+  throw new Error("Usage: probe | list | resolve-product PRODUCT_ID [PNG_MASTER] | validate ASSET_ID | upload FILE | ingest HTTPS_URL NAME");
 }
-main().catch(()=>{console.error("Prodigi v5 command failed (check sandbox credentials, arguments and artwork-write opt-in)");process.exitCode=1;});
+main().catch(()=>{console.error("Prodigi v5 command failed (check credentials, arguments and product configuration)");process.exitCode=1;});

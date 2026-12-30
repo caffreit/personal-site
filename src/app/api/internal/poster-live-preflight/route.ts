@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { isAdditionalPosterVariant, posterIds, posterListings } from "@/lib/posterCatalogue";
 import { liveProviderKey } from "@/lib/posterMode";
 import { readConfiguredPosterPrice } from "@/lib/stripePosterCheckout";
 import { validateManagedArtwork, verifyManagedArtworkBytes } from "@/lib/prodigiV5";
@@ -13,10 +14,12 @@ export async function POST(request:Request){
   if(process.env.VERCEL_ENV!=="production"||process.env.POSTER_ENABLE_LIVE_PROVIDER_READS!=="true"||!liveProviderKey()||!secret||secret.length<32)
     return new Response("Not available",{status:404,headers});
   if(!timingSafeEqual(hash(request.headers.get("authorization")??""),hash("Bearer "+secret)))return new Response("Unauthorized",{status:401,headers});
-  const variants=[
-    {poster:"greek-theogony",variant:"translucent",asset:process.env.PRODIGI_V5_ASSET_GREEK_THEOGONY,sha:process.env.PRODIGI_V5_HASH_GREEK_THEOGONY},
-    {poster:"transit-theogony",variant:"ring",asset:process.env.PRODIGI_V5_ASSET_TRANSIT_THEOGONY,sha:process.env.PRODIGI_V5_HASH_TRANSIT_THEOGONY}
-  ] as const;
+  const variants = posterIds.flatMap((poster) =>
+    Object.entries(posterListings(poster)).map(([variant, listing]) => ({
+      poster, variant, configuredPrice: process.env[listing.priceKey],
+      asset: process.env[listing.assetKey], sha: process.env[listing.hashKey],
+    })),
+  );
   // Authenticated diagnostics contain only booleans, fixed labels and HTTP status codes.
   // Never include provider response bodies, URLs, credentials or exception messages.
   const stripeKeyKind=process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_")?"live_secret":
@@ -35,8 +38,7 @@ export async function POST(request:Request){
         throw new Error("Provider network failure");
       }
     };
-    const configuredPrice=v.poster==="greek-theogony"?process.env.STRIPE_PRICE_GREEK_THEOGONY:process.env.STRIPE_PRICE_TRANSIT_THEOGONY_RING;
-    const priceConfigured=/^price_[A-Za-z0-9_]+$/.test(configuredPrice??"");
+    const priceConfigured=/^price_[A-Za-z0-9_]+$/.test(v.configuredPrice??"");
     const assetConfigured=/^[A-Za-z0-9~_-]+$/.test(v.asset??"");
     const hashConfigured=/^[a-f0-9]{64}$/.test(v.sha??"");
     const price=await readConfiguredPosterPrice(v.poster,v.variant,tracked(stripeHttp));
@@ -52,6 +54,9 @@ export async function POST(request:Request){
     return {poster:v.poster,variant:v.variant,priceVerified:Boolean(price),priceCents:price?.amount??null,artworkVerified:artwork,
       diagnostics:{priceConfigured,stripeHttp,assetConfigured,hashConfigured,validation,prodigiHttp}};
   }));
-  const ready=results.every(v=>v.priceVerified&&v.artworkVerified);
-  return Response.json({ready,stripeKeyKind,results,ordersCreated:0},{status:ready?200:409,headers});
+  const verified = (v: (typeof results)[number]) => v.priceVerified && v.artworkVerified;
+  const additionalVariantsReady = results.filter(v => isAdditionalPosterVariant(v.variant)).every(verified);
+  const ready = results.filter(v => !isAdditionalPosterVariant(v.variant)).every(verified) &&
+    (process.env.POSTER_ENABLE_ADDITIONAL_VARIANTS !== "true" || additionalVariantsReady);
+  return Response.json({ready,additionalVariantsReady,stripeKeyKind,results,ordersCreated:0},{status:ready?200:409,headers});
 }

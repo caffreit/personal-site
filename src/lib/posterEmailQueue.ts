@@ -1,6 +1,11 @@
 import { liveEmailReady, modeForDeployment, posterDatabaseUrl } from "./posterMode";
+import { posterIds, posterListings } from "./posterCatalogue";
 import { neon } from "@neondatabase/serverless";
 import { sendPosterEmail, type EmailKind } from "./posterEmailTransport";
+
+const posterPairs = posterIds.flatMap((poster) =>
+  Object.keys(posterListings(poster)).map((variant) => poster + "/" + variant),
+);
 
 function database() {
   const url=posterDatabaseUrl();
@@ -36,8 +41,7 @@ export async function enqueuePosterEmails(sessionId?: string, onlyKind?: EmailKi
       AND (${sessionId ?? null}::text IS NULL OR stripe_session_id = ${sessionId ?? null})
       AND (${onlyKind ?? null}::text IS NULL OR kind = ${onlyKind ?? null})
       AND currency = 'eur'
-      AND ((poster_id = 'greek-theogony' AND variant_id = 'translucent')
-        OR (poster_id = 'transit-theogony' AND variant_id = 'ring'))
+      AND (poster_id || '/' || variant_id) = ANY(${posterPairs}::text[])
       AND (kind = 'confirmation' OR
         (status IN ('shipped','completed') AND prodigi_order_id IS NOT NULL))
     ON CONFLICT (stripe_session_id, kind) DO NOTHING

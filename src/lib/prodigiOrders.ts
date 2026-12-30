@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { allowedPosterCountry, sessionMatchesMode, type PosterMode } from "./posterMode";
+import { allowedPosterCountry, sessionMatchesMode, supportedPoster, type PosterMode } from "./posterMode";
 import type { SubmitPoster } from "./posterFulfilment";
 
 type Order = Parameters<SubmitPoster>[0];
@@ -10,8 +10,7 @@ export function orderKey(sessionId: string) {
 export function buildProdigiRequest(order: Order, artwork: string, mode:PosterMode="sandbox") {
   const shipping = order.shipping_address as Shipping;
   const a = shipping?.address;
-  const supported = (order.poster_id === "greek-theogony" && order.variant_id === "translucent") ||
-    (order.poster_id === "transit-theogony" && order.variant_id === "ring");
+  const supported = supportedPoster(order.poster_id, order.variant_id);
   if (!supported || !sessionMatchesMode(order.stripe_session_id,mode) || !shipping?.name || !a?.line1 ||
       !a.city || !a.postal_code || !a.country || !(mode==="sandbox"?["IE","GB","DE","FR","US","CA","AU"].includes(a.country):allowedPosterCountry(a.country)) ||
       !order.customer_email || new URL(artwork).protocol !== "https:") throw new Error("Invalid order configuration");

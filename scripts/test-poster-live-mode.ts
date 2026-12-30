@@ -77,9 +77,33 @@ async function main(){
   process.env.PRODIGI_V5_HASH_GREEK_THEOGONY="0".repeat(64);
   assert.deepEqual(await createProdigiV5Submit(mock)(order,order.stripe_session_id),{kind:"rejected"});
   assert.equal(orders,1);
+  const editions = [
+    {poster: "greek-theogony", variant: "outlines", key: "GREEK_THEOGONY_OUTLINES", asset: "outlines-artwork"},
+    {poster: "transit-theogony", variant: "left-to-right", key: "TRANSIT_THEOGONY_LEFT_TO_RIGHT", asset: "left-to-right-artwork"},
+  ];
+  for (const edition of editions) {
+    const variantOrder = {...order, poster_id: edition.poster, variant_id: edition.variant};
+    process.env["PRODIGI_V5_ASSET_" + edition.key] = edition.asset;
+    process.env["PRODIGI_V5_HASH_" + edition.key] = createHash("sha256").update(png).digest("hex");
+    const requests: string[] = [];
+    const submit = createProdigiV5Submit(async (url, init) => {
+      const path = String(url);
+      requests.push(path);
+      if (path.endsWith("/assets/" + edition.asset)) {
+        return Response.json({data:{id:edition.asset,status:"ready",mimeType:"image/png",url:"https://fixture.blob.core.windows.net/art"}});
+      }
+      if (path.endsWith("/orders")) {
+        assert.equal(JSON.parse(String(init?.body)).items[0].assets[0].assetId, edition.asset);
+      }
+      return mock(url, init);
+    });
+    assert.equal((await submit(variantOrder, variantOrder.stripe_session_id)).kind, "accepted");
+    assert.ok(requests.some(url => url.endsWith("/assets/" + edition.asset + "/validate")));
+  }
+  assert.equal(orders,3);
   process.env.PRODIGI_ENABLE_LIVE_FULFILMENT="false";
   await assert.rejects(createProdigiV5Submit(mock)(order,order.stripe_session_id));
-  assert.equal(orders,1);
+  assert.equal(orders,3);
   const payload={recipient:"customer@example.test",posterId:"greek-theogony",variantId:"translucent",amountPaid:3168,shippingAmount:1168,currency:"eur"};
   const emailMock:typeof fetch=async(_u,init)=>{assert.deepEqual(JSON.parse(String(init?.body)).to,[payload.recipient]);return Response.json({id:"fixture-email"});};
   assert.equal(await sendPosterEmail("cs_live_fixture","confirmation",payload,emailMock),"fixture-email");

@@ -1,6 +1,6 @@
 import { isLiveStripeKey, liveCheckoutReady } from './posterMode';
-// Server-side Stripe poster catalogue. Never accept Price IDs or amounts from a browser.
-export type PosterId = "greek-theogony" | "transit-theogony";
+import { isAdditionalPosterVariant, posterListing, posterListings, type PosterId } from "./posterCatalogue";
+export { isPosterId, type PosterId } from "./posterCatalogue";
 export type PosterPrice = { amount: number; currency: string };
 
 export const STRIPE_API_VERSION = "2026-11-18.endive";
@@ -13,32 +13,24 @@ export function stripeKeysReady(): boolean {
 }
 
 
-const PRICE_IDS: Record<PosterId, Record<string, string | undefined>> = {
-  "greek-theogony": {
-    translucent: process.env.STRIPE_PRICE_GREEK_THEOGONY,
-  },
-  "transit-theogony": {
-    ring: process.env.STRIPE_PRICE_TRANSIT_THEOGONY_RING,
-  },
-};
-
-export function isPosterId(value: unknown): value is PosterId {
-  return value === "greek-theogony" || value === "transit-theogony";
-}
-
 export async function getPosterPrice(
   posterId: PosterId,
   variantId: string,
 ): Promise<(PosterPrice & { id: string }) | null> {
-  if(!stripeKeysReady())return null;
+  if (!stripeKeysReady()) return null;
+  if (isAdditionalPosterVariant(variantId)) {
+    const listing = posterListing(posterId, variantId);
+    if (!listing || process.env.POSTER_ENABLE_ADDITIONAL_VARIANTS !== "true" ||
+        !/^[A-Za-z0-9~_-]+$/.test(process.env[listing.assetKey] ?? "") ||
+        !/^[a-f0-9]{64}$/.test(process.env[listing.hashKey] ?? "")) return null;
+  }
   return readConfiguredPosterPrice(posterId,variantId);
 }
 
 // Read-only live preflight, independent of the public checkout switch.
 export async function readConfiguredPosterPrice(posterId:PosterId,variantId:string,request:typeof fetch=fetch):Promise<(PosterPrice&{id:string})|null>{
-  const priceId = Object.prototype.hasOwnProperty.call(PRICE_IDS[posterId], variantId)
-    ? PRICE_IDS[posterId][variantId]
-    : undefined;
+  const listing = posterListing(posterId, variantId);
+  const priceId = listing && process.env[listing.priceKey];
   const secret = process.env.STRIPE_SECRET_KEY;
   if (!priceId || !/^price_[A-Za-z0-9_]+$/.test(priceId) || !(process.env.VERCEL_ENV==="preview"&&secret?.startsWith("sk_test_") || process.env.VERCEL_ENV==="production"&&process.env.POSTER_ENABLE_LIVE_PROVIDER_READS==="true"&&isLiveStripeKey(secret) || liveCheckoutReady())) return null;
 
@@ -83,7 +75,7 @@ export async function readConfiguredPosterPrice(posterId:PosterId,variantId:stri
 
 export async function getPosterPrices(posterId: PosterId): Promise<Record<string, PosterPrice>> {
   const entries = await Promise.all(
-    Object.keys(PRICE_IDS[posterId]).map(async (variantId) => ({
+    Object.keys(posterListings(posterId)).map(async (variantId) => ({
       variantId,
       price: await getPosterPrice(posterId, variantId),
     })),

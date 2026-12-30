@@ -1,4 +1,5 @@
 import { liveProviderKey, liveFulfilmentReady, modeForDeployment, type PosterMode } from "./posterMode";
+import { posterListing } from "./posterCatalogue";
 import { createHash } from "node:crypto";
 import type { SubmitPoster } from "./posterFulfilment";
 import { buildProdigiRequest, orderKey } from "./prodigiOrders";
@@ -69,6 +70,31 @@ export async function getManagedArtwork(assetId: string, request: typeof fetch =
   const asset = await data(await call("/assets/" + encodeURIComponent(assetId), request));
   if (asset.id !== assetId) throw new Error("Asset identity mismatch");
   return asset;
+}
+
+export async function resolvePosterProductArtwork(productId: string, request: typeof fetch = fetch) {
+  if (!validId(productId)) throw new Error("Invalid product ID");
+  const productPath = "/products/" + encodeURIComponent(productId);
+  const readList = async (path: string): Promise<Record<string, unknown>[]> => {
+    const result = await call(path + "?limit=100", request);
+    if (!result.ok) throw new Error("Prodigi product lookup HTTP " + result.status);
+    const body = await result.json();
+    if (!Array.isArray(body?.data) || body.data.length >= 100 || body.total > body.data.length) {
+      throw new Error("Incomplete Prodigi product configuration");
+    }
+    return body.data.filter((entry: unknown): entry is Record<string, unknown> =>
+      typeof entry === "object" && entry !== null && !Array.isArray(entry));
+  };
+  const variants = await readList(productPath + "/variants");
+  const matches = variants.filter(variant => variant?.enabled === true && variant.catalogueVariantId === SKU);
+  const variantId = matches[0]?.id;
+  if (matches.length !== 1 || !validId(variantId)) throw new Error("Expected one enabled A2 variant");
+
+  const overrides = await readList(productPath + "/variants/" + encodeURIComponent(variantId) + "/asset-overrides");
+  const bindings = overrides.length ? overrides : await readList(productPath + "/assets");
+  const artwork = overrides.length ? bindings : bindings.filter(binding => binding?.printArea === PRINT_AREA);
+  if (artwork.length !== 1 || !validId(artwork[0]?.assetId)) throw new Error("Expected one A2 artwork binding");
+  return artwork[0].assetId;
 }
 
 // Artwork resources are shared with the live account. Explicit operator opt-in is
@@ -235,9 +261,8 @@ export async function validateManagedArtwork(assetId: string, request: typeof fe
 }
 
 export function configuredAsset(order: Order) {
-  if (order.poster_id === "greek-theogony" && order.variant_id === "translucent") return process.env.PRODIGI_V5_ASSET_GREEK_THEOGONY;
-  if (order.poster_id === "transit-theogony" && order.variant_id === "ring") return process.env.PRODIGI_V5_ASSET_TRANSIT_THEOGONY;
-  return undefined;
+  const listing = posterListing(order.poster_id, order.variant_id);
+  return listing && process.env[listing.assetKey];
 }
 
 export function buildV5Request(order: Order, assetId: string, mode:PosterMode="sandbox") {
@@ -264,7 +289,8 @@ export function createProdigiV5Submit(request: typeof fetch = fetch): SubmitPost
     let body;
     try {
       body = buildV5Request(order,assetId,mode);
-      const expectedHash=order.poster_id==="greek-theogony"?process.env.PRODIGI_V5_HASH_GREEK_THEOGONY:process.env.PRODIGI_V5_HASH_TRANSIT_THEOGONY;
+      const listing = posterListing(order.poster_id, order.variant_id);
+      const expectedHash = listing && process.env[listing.hashKey];
       if (!await validateManagedArtwork(assetId,request,expectedHash)) return {kind:"rejected"};
       if(mode==="live"&&(!expectedHash||!await verifyManagedArtworkBytes(assetId,expectedHash,request)))return {kind:"rejected"};
     } catch { return {kind:"rejected"}; } // no order request was made
