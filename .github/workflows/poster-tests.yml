@@ -1,0 +1,104 @@
+name: Poster fulfilment tests
+on:
+  pull_request:
+    paths:
+      - 'src/app/api/create-checkout-session/route.ts'
+      - 'src/lib/stripePosterCheckout.ts'
+      - 'scripts/generate-poster-previews.ts'
+      - 'db/migrations/**'
+      - 'src/lib/prodigiOrders.ts'
+      - 'src/lib/prodigiV5.ts'
+      - 'scripts/test-prodigi-v5.ts'
+      - 'scripts/test-poster-live-mode.ts'
+      - 'src/app/api/internal/poster-live-preflight/route.ts'
+      - 'src/app/api/prodigi-quote/route.ts'
+      - 'scripts/probe-prodigi-v5.ts'
+      - 'src/app/api/internal/poster-submit-v5/route.ts'
+      - 'src/lib/poster*.ts'
+      - 'scripts/test-prodigi-orders.ts'
+      - 'scripts/test-poster-emails.ts'
+      - 'src/app/api/stripe-webhook/route.ts'
+      - 'src/app/api/prodigi-webhook/route.ts'
+      - 'scripts/test-poster-claims.ts'
+      - 'package*.json'
+      - '.github/workflows/poster-tests.yml'
+permissions:
+  contents: read
+jobs:
+  mock-provider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:prodigi
+      - run: npm run test:prodigi:v5
+      - run: npx --no-install tsx scripts/test-poster-live-mode.ts
+      - run: npx --no-install tsx scripts/test-poster-emails.ts
+      - run: npx --no-install tsc --noEmit
+
+  postgres-claims:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: poster
+          POSTGRES_PASSWORD: poster
+          POSTGRES_DB: poster_test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install tsx scripts/test-poster-claims.ts
+
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify clean installation
+        run: npm ci --ignore-scripts
+      - name: Report dependency audit
+        run: npm audit --json > npm-audit.json
+        continue-on-error: true
+      - name: Report runtime-only dependency audit
+        run: npm audit --omit=dev --json > npm-audit-runtime.json
+        continue-on-error: true
+      - name: Block high or critical audit findings
+        run: npm audit --audit-level=high
+      - name: Upload committed lockfile and audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-review
+          path: |
+            package-lock.json
+            npm-audit.json
+            npm-audit-runtime.json
+          retention-days: 3
+
+  poster-preview-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run generate:poster-previews
