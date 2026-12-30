@@ -13,6 +13,18 @@ export type Lab = {
 
 const LABS: Lab[] = [
   {
+    title: "What Would Your Budget Get You?",
+    description:
+      "618,000 homes sold in Ireland since 2010, on one map. Set a budget, drag the years, and watch new estates appear around Dublin.",
+    href: "/labs/what-would-it-buy",
+    badge: "Data Viz",
+    meta: "Housing • Map",
+    publishedAt: "2026-12-26",
+    image: "/labs/what-would-it-buy/cover.jpg",
+    imageAlt:
+      "Relief map of Ireland covered in mustard and orange dots, one for each home sold for 300,000 euro or less.",
+  },
+  {
     title: "HLTH 2026 Field Notes: AI in Medical Devices",
     description:
       "Searchable field notes from HLTH 2026: BlueBridge positions on AI in medical devices, current developments, questions for AI startups, and the regulatory picture as of November 2026.",

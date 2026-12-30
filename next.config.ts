@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
         source: "/labs/hlth-2026-field-notes",
         destination: "/labs/hlth-2026-field-notes/index.html",
       },
+      {
+        // Built by viz/export_site.py in the Property_price_register repo
+        source: "/labs/what-would-it-buy",
+        destination: "/labs/what-would-it-buy/index.html",
+      },
     ];
   },
   async redirects() {
