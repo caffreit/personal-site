@@ -17,14 +17,41 @@ export async function POST(request:Request){
     {poster:"greek-theogony",variant:"translucent",asset:process.env.PRODIGI_V5_ASSET_GREEK_THEOGONY,sha:process.env.PRODIGI_V5_HASH_GREEK_THEOGONY},
     {poster:"transit-theogony",variant:"ring",asset:process.env.PRODIGI_V5_ASSET_TRANSIT_THEOGONY,sha:process.env.PRODIGI_V5_HASH_TRANSIT_THEOGONY}
   ] as const;
+  // Authenticated diagnostics contain only booleans, fixed labels and HTTP status codes.
+  // Never include provider response bodies, URLs, credentials or exception messages.
+  const stripeKeyKind=process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_")?"live_secret":
+    process.env.STRIPE_SECRET_KEY?.startsWith("rk_live_")?"live_restricted":
+    process.env.STRIPE_SECRET_KEY?"other":"missing";
   const results=await Promise.all(variants.map(async v=>{
-    const price=await readConfiguredPosterPrice(v.poster,v.variant);
+    const stripeHttp:number[]=[];
+    const prodigiHttp:number[]=[];
+    const tracked=(statuses:number[]):typeof fetch=>async(input,init)=>{
+      try{
+        const response=await fetch(input,init);
+        statuses.push(response.status);
+        return response;
+      }catch{
+        statuses.push(0); // network failure, not an HTTP status
+        throw new Error("Provider network failure");
+      }
+    };
+    const configuredPrice=v.poster==="greek-theogony"?process.env.STRIPE_PRICE_GREEK_THEOGONY:process.env.STRIPE_PRICE_TRANSIT_THEOGONY_RING;
+    const priceConfigured=/^price_[A-Za-z0-9_]+$/.test(configuredPrice??"");
+    const assetConfigured=/^[A-Za-z0-9~_-]+$/.test(v.asset??"");
+    const hashConfigured=/^[a-f0-9]{64}$/.test(v.sha??"");
+    const price=await readConfiguredPosterPrice(v.poster,v.variant,tracked(stripeHttp));
+    let validation=false;
     let artwork=false;
     try{
-      if(v.asset&&v.sha)artwork=await validateManagedArtwork(v.asset,fetch,v.sha)&&await verifyManagedArtworkBytes(v.asset,v.sha);
+      if(v.asset&&v.sha&&assetConfigured&&hashConfigured){
+        const request=tracked(prodigiHttp);
+        validation=await validateManagedArtwork(v.asset,request,v.sha);
+        if(validation)artwork=await verifyManagedArtworkBytes(v.asset,v.sha,request);
+      }
     }catch{ /* fail closed; no sensitive provider payload in response */ }
-    return {poster:v.poster,variant:v.variant,priceVerified:Boolean(price),priceCents:price?.amount??null,artworkVerified:artwork};
+    return {poster:v.poster,variant:v.variant,priceVerified:Boolean(price),priceCents:price?.amount??null,artworkVerified:artwork,
+      diagnostics:{priceConfigured,stripeHttp,assetConfigured,hashConfigured,validation,prodigiHttp}};
   }));
   const ready=results.every(v=>v.priceVerified&&v.artworkVerified);
-  return Response.json({ready,results,ordersCreated:0},{status:ready?200:409,headers});
+  return Response.json({ready,stripeKeyKind,results,ordersCreated:0},{status:ready?200:409,headers});
 }
